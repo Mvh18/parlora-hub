@@ -45,7 +45,7 @@ class LevelResource extends Resource
             Select::make('code')->options(EnumOptions::for(CefrLevel::class))->disabled()->dehydrated(false),
             TextInput::make('title')->required()->maxLength(255),
             TextInput::make('pass_threshold')->numeric()->integer()->minValue(0)->maxValue(100)->required()->suffix('%'),
-            TextInput::make('position')->disabled()->dehydrated(false),
+            TextInput::make('position')->numeric()->disabled()->dehydrated(false),
         ])->columns(2);
     }
 
