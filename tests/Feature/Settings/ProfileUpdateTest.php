@@ -83,3 +83,23 @@ test('correct password must be provided to delete account', function () {
 
     expect($user->fresh())->not->toBeNull();
 });
+
+test('a profile update cannot change the theory language', function () {
+    $user = User::factory()->create();
+
+    $this
+        ->actingAs($user)
+        ->patch(route('profile.update'), [
+            'name' => 'Test User',
+            'email' => $user->email,
+            'theory_locale' => 'es',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($user->refresh()->theory_locale)->toBe('en');
+});
+
+test('a new learner studies the theory in English', function () {
+    expect(User::factory()->create()->refresh()->theory_locale)->toBe('en')
+        ->and((new User)->theory_locale)->toBe('en');
+});
