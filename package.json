@@ -59,7 +59,7 @@
     "@types/node": "^26.6.6",
     "babel-plugin-react-compiler": "^1.0.0",
     "jsdom": "^31.0.0",
-    "vite-plus": "1.5.0"
+    "vite-plus": "1.5.1"
   },
   "optionalDependencies": {
     "@laravel/multiplex": "^0.4.1",
