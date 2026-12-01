@@ -7,18 +7,24 @@ import {
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useTrans } from '@/hooks/use-trans';
+import { toUrl } from '@/lib/utils';
 import type { NavItem } from '@/types';
 
 export function NavMain({ items }: { items: NavItem[] }) {
-    const { isCurrentUrl } = useCurrentUrl();
+    const { currentUrl, isCurrentUrl } = useCurrentUrl();
     const { t } = useTrans();
+
+    const isCurrent = (item: NavItem): boolean =>
+        isCurrentUrl(item.href) ||
+        (item.matchNested === true &&
+            currentUrl.startsWith(`${toUrl(item.href)}/`));
 
     return (
         <nav aria-label={t('nav.main')}>
             <SidebarGroup className="px-3 py-0">
                 <SidebarMenu className="gap-1">
                     {items.map((item) => {
-                        const current = isCurrentUrl(item.href);
+                        const current = isCurrent(item);
 
                         return (
                             <SidebarMenuItem key={item.title}>
