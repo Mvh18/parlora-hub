@@ -22,9 +22,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('home', 'home')->name('home');
 
     Route::get('lessons', [LessonController::class, 'index'])->name('lessons.index');
-    Route::get('lessons/{lesson}', [LessonController::class, 'show'])->name('lessons.show');
-    Route::post('lessons/{lesson}/complete', [LessonProgressController::class, 'store'])->name('lessons.complete');
-    Route::delete('lessons/{lesson}/complete', [LessonProgressController::class, 'destroy'])->name('lessons.uncomplete');
+    Route::get('lessons/{lesson:key}', [LessonController::class, 'show'])->name('lessons.show');
+    Route::post('lessons/{lesson:key}/complete', [LessonProgressController::class, 'store'])->name('lessons.complete');
+    Route::delete('lessons/{lesson:key}/complete', [LessonProgressController::class, 'destroy'])->name('lessons.uncomplete');
 });
 
 require __DIR__.'/settings.php';
