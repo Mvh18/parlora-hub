@@ -47,3 +47,30 @@ export type LessonsIndexProps = {
     /** Key of the unit holding the lesson to continue, or null when none. */
     continueUnit: string | null;
 };
+
+export type TheoryLocale = 'en' | 'es';
+
+/** Theory per content locale: only locales with a text are present. */
+export type LessonTheory = Partial<Record<TheoryLocale, string>>;
+
+export type LessonLink = {
+    key: string;
+    title: string;
+};
+
+export type LessonDetail = {
+    key: string;
+    type: LessonType;
+    title: string;
+    theory: LessonTheory;
+    status: LessonStatus;
+    unit: { key: string; position: number; title: string };
+    level: { key: string; code: string; title: string };
+};
+
+export type LessonShowProps = {
+    lesson: LessonDetail;
+    theoryLocale: TheoryLocale;
+    previous: LessonLink | null;
+    next: LessonLink | null;
+};

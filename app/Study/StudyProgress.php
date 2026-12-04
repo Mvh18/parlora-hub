@@ -107,6 +107,43 @@ final class StudyProgress
             ->all();
     }
 
+    /** The learner's status for one lesson, or null when they never opened it. */
+    public function statusOf(Lesson $lesson): ?LessonStatus
+    {
+        $status = LessonProgress::query()
+            ->where('user_id', $this->user->id)
+            ->where('lesson_id', $lesson->id)
+            ->value('status');
+
+        return $status instanceof LessonStatus ? $status : null;
+    }
+
+    /**
+     * The active lessons right before and after this one in its level, in
+     * course order (unit position, then lesson position), crossing unit
+     * boundaries. Either side is null at the edge of the level.
+     *
+     * @return array{previous: ?Lesson, next: ?Lesson}
+     */
+    public function neighbours(Lesson $lesson): array
+    {
+        $lessons = $this->courseOrder()
+            ->where('units.level_id', $lesson->unit->level_id)
+            ->get(['lessons.id', 'lessons.key', 'lessons.title'])
+            ->values();
+
+        $at = $lessons->search(fn (Lesson $candidate): bool => $candidate->id === $lesson->id);
+
+        if ($at === false) {
+            return ['previous' => null, 'next' => null];
+        }
+
+        return [
+            'previous' => $at > 0 ? $lessons->get($at - 1) : null,
+            'next' => $lessons->get($at + 1),
+        ];
+    }
+
     /**
      * The learner opened the lesson: remember it as in progress and touch
      * `last_viewed_at`. A completed lesson stays completed.
