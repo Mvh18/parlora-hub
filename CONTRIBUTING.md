@@ -155,6 +155,12 @@ the starter kit replaces `vite` with the Vite+ core package
 (`npm:@voidzero-dev/vite-plus-core`), and the Vite plugins still declare
 `vite` 7 or 8 as their peer.
 
+Both versions live in the `catalog` of `pnpm-workspace.yaml`, and
+`package.json` refers to them as `catalog:`. `vp` refuses to run when
+`vite-plus` and the core package it expects differ, so update them together,
+and let `vp migrate` align the alias when a `vite-plus` release moves the core
+to a new version line.
+
 ### JavaScript checks
 
 The starter kit ships [Vite+](https://viteplus.dev/), which bundles the

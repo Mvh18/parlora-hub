@@ -84,3 +84,4 @@ Thumbs.db
 
 # Local AI-tool configuration (AGENTS.md and CLAUDE.md are committed)
 /.mcp.json
+.vitest/
