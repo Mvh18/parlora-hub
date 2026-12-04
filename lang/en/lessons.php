@@ -32,6 +32,28 @@ return [
         'completed' => 'Completed',
     ],
 
+    // The lesson page.
+    'show' => [
+        'back' => 'All lessons',
+        // :code is the CEFR code, :position the unit number, :title the unit name.
+        'where' => ':code · Unit :position · :title',
+        'theory' => 'Theory',
+        'no_theory' => 'This lesson has no theory yet.',
+        'locale' => [
+            'label' => 'Theory language',
+            'en' => 'English',
+            'es' => 'Spanish',
+            'en_short' => 'EN',
+            'es_short' => 'ES',
+        ],
+        'complete' => 'Mark as complete',
+        'undo' => 'Undo',
+        'completed' => 'You completed this lesson.',
+        'navigation' => 'Lesson navigation',
+        'previous' => 'Previous',
+        'next' => 'Next',
+    ],
+
     'markdown' => [
         // Names the horizontally scrollable box around a wide table.
         'table' => 'Scrollable table',
