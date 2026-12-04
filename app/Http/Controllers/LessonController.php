@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\LessonStatus;
 use App\Enums\LevelState;
 use App\Models\Lesson;
 use App\Models\Level;
@@ -16,7 +17,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The Lessons section: the course index and (next) the lesson page. Every
+ * The Lessons section: the course index and the lesson page. Every
  * progress figure comes from StudyProgress; this class only shapes props.
  */
 class LessonController extends Controller
@@ -69,5 +70,55 @@ class LessonController extends Controller
             ])->values()->all(),
             'continueUnit' => $progress->continueLesson()?->unit->key,
         ]);
+    }
+
+    /**
+     * One lesson. Every level with content is open on purpose: Phase 4 adds
+     * the level unlock rule, and that check goes where marked below.
+     *
+     * The props are an explicit list: no exercises, solutions or transcripts.
+     */
+    public function show(#[CurrentUser] User $user, Lesson $lesson): Response
+    {
+        // Phase 4: $this->authorize('view', $lesson->unit->level);
+
+        $lesson->load('unit.level');
+        $progress = new StudyProgress($user);
+        $progress->recordView($lesson);
+        $neighbours = $progress->neighbours($lesson);
+
+        return Inertia::render('lessons/show', [
+            'lesson' => [
+                'key' => $lesson->key,
+                'type' => $lesson->type->value,
+                'title' => $lesson->title,
+                'theory' => array_filter(
+                    $lesson->getTranslations('theory'),
+                    fn (mixed $text): bool => is_string($text) && $text !== '',
+                ),
+                'status' => ($progress->statusOf($lesson) ?? LessonStatus::InProgress)->value,
+                'unit' => [
+                    'key' => $lesson->unit->key,
+                    'position' => $lesson->unit->position,
+                    'title' => $lesson->unit->title,
+                ],
+                'level' => [
+                    'key' => $lesson->unit->level->key,
+                    'code' => $lesson->unit->level->code->value,
+                    'title' => $lesson->unit->level->title,
+                ],
+            ],
+            'theoryLocale' => $user->theory_locale,
+            'previous' => $this->link($neighbours['previous']),
+            'next' => $this->link($neighbours['next']),
+        ]);
+    }
+
+    /**
+     * @return array{key: string, title: string}|null
+     */
+    private function link(?Lesson $lesson): ?array
+    {
+        return $lesson === null ? null : ['key' => $lesson->key, 'title' => $lesson->title];
     }
 }

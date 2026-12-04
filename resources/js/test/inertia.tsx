@@ -73,6 +73,26 @@ export const page = {
                     in_progress: 'In progress',
                     completed: 'Completed',
                 },
+                show: {
+                    back: 'All lessons',
+                    where: ':code · Unit :position · :title',
+                    theory: 'Theory',
+                    no_theory: 'This lesson has no theory yet.',
+                    locale: {
+                        label: 'Theory language',
+                        en: 'English',
+                        es: 'Spanish',
+                        en_short: 'EN',
+                        es_short: 'ES',
+                    },
+                    complete: 'Mark as complete',
+                    undo: 'Undo',
+                    completed: 'You completed this lesson.',
+                    navigation: 'Lesson navigation',
+                    previous: 'Previous',
+                    next: 'Next',
+                },
+                markdown: { table: 'Scrollable table' },
                 coming_soon: {
                     title: 'Coming soon',
                     body: 'These levels open as their lessons are written.',
@@ -113,4 +133,7 @@ export function Link({
 export const router = {
     flushAll: () => {},
     visit: () => {},
+    post: () => {},
+    put: () => {},
+    delete: () => {},
 };

@@ -158,6 +158,18 @@ describe('Lessons index', () => {
         expect(scroll).not.toHaveBeenCalled();
     });
 
+    it('links every lesson row to its page by key', () => {
+        render(<LessonsIndex {...props()} />);
+
+        expect(
+            screen.getByRole('link', { name: /The verb to be/ }),
+        ).toHaveAttribute('href', '/lessons/a1.u01.l01');
+        expect(screen.getByRole('link', { name: /My family/ })).toHaveAttribute(
+            'href',
+            '/lessons/a1.u02.l01',
+        );
+    });
+
     it('shows the empty state when no lessons exist', () => {
         render(
             <LessonsIndex
