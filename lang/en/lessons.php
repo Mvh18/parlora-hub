@@ -32,6 +32,11 @@ return [
         'completed' => 'Completed',
     ],
 
+    'markdown' => [
+        // Names the horizontally scrollable box around a wide table.
+        'table' => 'Scrollable table',
+    ],
+
     'coming_soon' => [
         'title' => 'Coming soon',
         'body' => 'These levels open as their lessons are written.',
