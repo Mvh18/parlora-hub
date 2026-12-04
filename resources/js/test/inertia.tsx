@@ -73,6 +73,7 @@ export const page = {
                     in_progress: 'In progress',
                     completed: 'Completed',
                 },
+                markdown: { table: 'Scrollable table' },
                 coming_soon: {
                     title: 'Coming soon',
                     body: 'These levels open as their lessons are written.',
