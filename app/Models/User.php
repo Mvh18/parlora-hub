@@ -9,6 +9,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -31,6 +32,7 @@ use LogicException;
  * @property string|null $remember_token
  * @property bool $is_admin
  * @property string $learner_ref
+ * @property string $theory_locale The language lesson theory is shown in (one of hub.content_locales).
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -43,6 +45,14 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Pas
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    /**
+     * New accounts study the theory in English. `theory_locale` stays out of
+     * $fillable: only its own validated endpoint changes it.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['theory_locale' => 'en'];
 
     /**
      * The opaque reference sent to Parlora Tutor: a random UUID v4 (v7 would
@@ -59,6 +69,12 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Pas
                 throw new LogicException('learner_ref is immutable.');
             }
         });
+    }
+
+    /** @return HasMany<LessonProgress, $this> */
+    public function lessonProgress(): HasMany
+    {
+        return $this->hasMany(LessonProgress::class);
     }
 
     /**

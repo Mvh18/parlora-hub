@@ -65,6 +65,12 @@ class Lesson extends Model
         return $this->hasMany(VocabularyItem::class)->orderBy('position');
     }
 
+    /** @return HasMany<LessonProgress, $this> */
+    public function progress(): HasMany
+    {
+        return $this->hasMany(LessonProgress::class);
+    }
+
     /** @return HasMany<Exercise, $this> */
     public function exercises(): HasMany
     {
