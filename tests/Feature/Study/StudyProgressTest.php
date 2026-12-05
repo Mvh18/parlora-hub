@@ -6,31 +6,10 @@ use App\Enums\LevelState;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
 use App\Models\Level;
-use App\Models\Unit;
 use App\Models\User;
 use App\Study\StudyProgress;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
-
-/**
- * Finds or creates the lesson `a1.u03.l02` (level, unit and lesson), so a test
- * can describe a course in one line per lesson.
- */
-function studyLesson(string $level = 'A1', int $unit = 1, int $position = 1): Lesson
-{
-    $code = CefrLevel::from($level);
-    $levelRow = Level::query()->where('key', strtolower($level))->first()
-        ?? Level::factory()->code($code)->create();
-
-    $unitKey = sprintf('%s.u%02d', strtolower($level), $unit);
-    $unitRow = Unit::query()->where('key', $unitKey)->first()
-        ?? Unit::factory()->for($levelRow)->create(['key' => $unitKey, 'position' => $unit]);
-
-    $lessonKey = sprintf('%s.l%02d', $unitKey, $position);
-
-    return Lesson::query()->where('key', $lessonKey)->first()
-        ?? Lesson::factory()->for($unitRow)->create(['key' => $lessonKey, 'position' => $position]);
-}
 
 function study(User $user): StudyProgress
 {

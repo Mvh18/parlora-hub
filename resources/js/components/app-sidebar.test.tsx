@@ -40,20 +40,23 @@ describe('AppSidebar', () => {
         ).toHaveAttribute('aria-haspopup', 'menu');
     });
 
-    it('lists exactly one section, Home, marked as the current page', () => {
+    it('lists Home then Lessons, with Home marked as the current page', () => {
         renderShell();
 
         const links = within(
             screen.getByRole('navigation', { name: 'Main' }),
         ).getAllByRole('link');
 
-        expect(links).toHaveLength(1);
+        expect(links).toHaveLength(2);
         expect(links[0]).toHaveAccessibleName('Home');
         expect(links[0]).toHaveAttribute('href', '/home');
         expect(links[0]).toHaveAttribute('aria-current', 'page');
+        expect(links[1]).toHaveAccessibleName('Lessons');
+        expect(links[1]).toHaveAttribute('href', '/lessons');
+        expect(links[1]).not.toHaveAttribute('aria-current');
     });
 
-    it('does not mark Home as current on other pages', () => {
+    it('does not mark any section as current on other pages', () => {
         page.url = '/settings/profile';
 
         renderShell();
@@ -61,6 +64,35 @@ describe('AppSidebar', () => {
         expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute(
             'aria-current',
         );
+        expect(
+            screen.getByRole('link', { name: 'Lessons' }),
+        ).not.toHaveAttribute('aria-current');
+    });
+
+    it.each(['/lessons', '/lessons/a1.u01.l01'])(
+        'marks Lessons as current on %s',
+        (url) => {
+            page.url = url;
+
+            renderShell();
+
+            expect(
+                screen.getByRole('link', { name: 'Lessons' }),
+            ).toHaveAttribute('aria-current', 'page');
+            expect(
+                screen.getByRole('link', { name: 'Home' }),
+            ).not.toHaveAttribute('aria-current');
+        },
+    );
+
+    it('does not mark Lessons as current on a path that only shares its prefix', () => {
+        page.url = '/lessons-archive';
+
+        renderShell();
+
+        expect(
+            screen.getByRole('link', { name: 'Lessons' }),
+        ).not.toHaveAttribute('aria-current');
     });
 
     it('gives every interactive target at least 44 px and a focus ring', () => {
@@ -68,6 +100,7 @@ describe('AppSidebar', () => {
 
         const targets = [
             screen.getByRole('link', { name: 'Home' }),
+            screen.getByRole('link', { name: 'Lessons' }),
             screen.getByRole('button', { name: /Alex Doe/ }),
             screen.getByRole('button', { name: 'Toggle sidebar' }),
         ];

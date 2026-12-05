@@ -34,6 +34,7 @@ export const page = {
                 main: 'Main',
                 toggle_sidebar: 'Toggle sidebar',
                 home: 'Home',
+                lessons: 'Lessons',
                 settings: 'Settings',
                 log_out: 'Log out',
             },
@@ -47,6 +48,38 @@ export const page = {
                 empty: {
                     title: 'Your lessons are on their way',
                     body: 'Lessons, practice and exams will appear here as each section opens.',
+                },
+            },
+            lessons: {
+                head: 'Lessons',
+                title: 'Lessons',
+                subtitle:
+                    'Every level, unit and lesson of the course, in order.',
+                level: ':code · :title',
+                percentage: ':percentage% complete',
+                unit: 'Unit :position',
+                lesson_count: ':count lesson|:count lessons',
+                type: {
+                    grammar: 'Grammar',
+                    vocabulary: 'Vocabulary',
+                    phrasal_verbs: 'Phrasal verbs',
+                    reading: 'Reading',
+                    listening: 'Listening',
+                    writing: 'Writing',
+                    speaking: 'Speaking',
+                },
+                status: {
+                    not_started: 'Not started',
+                    in_progress: 'In progress',
+                    completed: 'Completed',
+                },
+                coming_soon: {
+                    title: 'Coming soon',
+                    body: 'These levels open as their lessons are written.',
+                },
+                empty: {
+                    title: 'Your lessons are on their way',
+                    body: 'No lessons have been published yet.',
                 },
             },
         },

@@ -10,6 +10,7 @@ return [
     'toggle_sidebar' => 'Toggle sidebar',
 
     'home' => 'Home',
+    'lessons' => 'Lessons',
     'settings' => 'Settings',
     'log_out' => 'Log out',
 
