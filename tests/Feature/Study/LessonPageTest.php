@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\LessonStatus;
+use App\Enums\VocabularyKind;
 use App\Models\LessonProgress;
 use App\Models\User;
+use App\Models\VocabularyItem;
 use App\Study\StudyProgress;
 use Inertia\Testing\AssertableInertia;
 
@@ -31,6 +33,7 @@ test('it renders the lesson page with its level, unit, type and title', function
                 ->where('type', 'grammar')
                 ->where('title', 'To be')
                 ->has('theory.en')
+                ->where('vocabulary', [])
                 ->where('status', 'in_progress')
                 ->where('unit.position', 1)
                 ->has('unit.title')
@@ -149,4 +152,54 @@ test('archived lessons are skipped by previous and next', function () {
     $this->actingAs(User::factory()->create())
         ->get(route('lessons.show', 'a1.u01.l01'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('next.key', 'a1.u01.l03'));
+});
+
+test('the shipped a1.u01.l02 lesson carries its 17 vocabulary items in order', function () {
+    $this->artisan('content:import', ['--path' => base_path('content')])->assertExitCode(0);
+
+    $keys = array_map(fn (int $n) => sprintf('a1.u01.l02.v%02d', $n), range(1, 17));
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('lessons.show', 'a1.u01.l02'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('lesson.vocabulary', 17)
+            ->where('lesson.vocabulary', fn ($items) => collect($items)->pluck('key')->all() === $keys)
+            ->has('lesson.vocabulary.0', fn (AssertableInertia $item) => $item
+                ->where('key', 'a1.u01.l02.v01')
+                ->where('term', 'hello')
+                ->where('kind', 'word')
+                ->where('meaning', ['en' => 'a word you say when you meet someone', 'es' => 'hola'])
+                ->where('example', "Hello, I'm Anna.")));
+});
+
+test('vocabulary skips archived items, follows position order and keeps only filled meanings', function () {
+    $lesson = studyLesson();
+    VocabularyItem::factory()->for($lesson)->create([
+        'key' => 'a1.u01.l01.v02', 'term' => 'second', 'position' => 2,
+        'meaning' => ['en' => 'the second one'], 'example' => null,
+        'kind' => VocabularyKind::PhrasalVerb,
+    ]);
+    VocabularyItem::factory()->for($lesson)->create(['key' => 'a1.u01.l01.v01', 'term' => 'first', 'position' => 1]);
+    VocabularyItem::factory()->for($lesson)->create(['key' => 'a1.u01.l01.v03', 'position' => 3])->archive();
+    VocabularyItem::factory()->for(studyLesson('A1', 1, 2))->create(['key' => 'a1.u01.l02.v01']);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('lessons.show', $lesson->key))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('lesson.vocabulary', 2)
+            ->where('lesson.vocabulary.0.term', 'first')
+            ->has('lesson.vocabulary.1', fn (AssertableInertia $item) => $item
+                ->where('key', 'a1.u01.l01.v02')
+                ->where('term', 'second')
+                ->where('kind', 'phrasal_verb')
+                ->where('meaning', ['en' => 'the second one'])
+                ->where('example', null)));
+});
+
+test('a lesson without vocabulary sends an empty list', function () {
+    studyLesson();
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('lessons.show', 'a1.u01.l01'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('lesson.vocabulary', []));
 });

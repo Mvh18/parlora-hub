@@ -58,11 +58,23 @@ export type LessonLink = {
     title: string;
 };
 
+export type VocabularyKind = 'word' | 'phrasal_verb' | 'expression';
+
+export type VocabularyItem = {
+    key: string;
+    term: string;
+    kind: VocabularyKind;
+    /** Meaning per content locale; English is always present. */
+    meaning: Partial<Record<TheoryLocale, string>>;
+    example: string | null;
+};
+
 export type LessonDetail = {
     key: string;
     type: LessonType;
     title: string;
     theory: LessonTheory;
+    vocabulary: VocabularyItem[];
     status: LessonStatus;
     unit: { key: string; position: number; title: string };
     level: { key: string; code: string; title: string };

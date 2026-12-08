@@ -5,6 +5,8 @@ import { Markdown } from '@/components/markdown';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { VocabularyCard } from '@/components/vocabulary-card';
+import { useSpeech } from '@/hooks/use-speech';
 import { useTrans } from '@/hooks/use-trans';
 import {
     complete,
@@ -28,6 +30,7 @@ export default function LessonShow({
 }: LessonShowProps) {
     const { t } = useTrans();
     const [locale, setLocale] = useState<TheoryLocale>(theoryLocale);
+    const speech = useSpeech();
 
     const locales = (Object.keys(lesson.theory) as TheoryLocale[]).filter(
         (code) => lesson.theory[code] !== undefined,
@@ -106,6 +109,31 @@ export default function LessonShow({
                         <Markdown>{theory}</Markdown>
                     )}
                 </section>
+
+                {lesson.vocabulary.length > 0 && (
+                    <section
+                        aria-labelledby="lesson-vocabulary"
+                        className="flex min-w-0 flex-col gap-3"
+                    >
+                        <h2
+                            id="lesson-vocabulary"
+                            className="font-display text-h2 font-bold text-ink"
+                        >
+                            {t('lessons.vocabulary.title')}
+                        </h2>
+                        <ul className="grid gap-3 sm:grid-cols-2">
+                            {lesson.vocabulary.map((item) => (
+                                <li key={item.key} className="min-w-0">
+                                    <VocabularyCard
+                                        item={item}
+                                        locale={locale}
+                                        speech={speech}
+                                    />
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
 
                 <CompletionBar lesson={lesson} />
 
