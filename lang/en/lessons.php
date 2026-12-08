@@ -72,6 +72,19 @@ return [
         'table' => 'Scrollable table',
     ],
 
+    // Reading texts and listening audio on a skills lesson.
+    'passages' => [
+        'title' => 'Reading and listening',
+        'notice' => 'Practice with these passages arrives later. For now, read and listen.',
+        'kind' => [
+            'reading' => 'Reading',
+            'listening' => 'Listening',
+        ],
+        // :title is the passage title.
+        'player' => 'Audio: :title',
+        'audio_coming_soon' => 'Audio coming soon',
+    ],
+
     'coming_soon' => [
         'title' => 'Coming soon',
         'body' => 'These levels open as their lessons are written.',

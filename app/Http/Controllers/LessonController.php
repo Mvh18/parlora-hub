@@ -6,6 +6,7 @@ use App\Enums\LessonStatus;
 use App\Enums\LevelState;
 use App\Models\Lesson;
 use App\Models\Level;
+use App\Models\Passage;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\VocabularyItem;
@@ -14,6 +15,8 @@ use App\Study\StudyProgress;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -98,6 +101,7 @@ class LessonController extends Controller
                     fn (mixed $text): bool => is_string($text) && $text !== '',
                 ),
                 'vocabulary' => $this->vocabulary($lesson),
+                'passages' => $this->passages($lesson),
                 'status' => ($progress->statusOf($lesson) ?? LessonStatus::InProgress)->value,
                 'unit' => [
                     'key' => $lesson->unit->key,
@@ -144,5 +148,63 @@ class LessonController extends Controller
     private function link(?Lesson $lesson): ?array
     {
         return $lesson === null ? null : ['key' => $lesson->key, 'title' => $lesson->title];
+    }
+
+    /**
+     * The distinct active passages of the lesson's active exercises, in the
+     * order of their first exercise. Exam-only passages never qualify. The
+     * fields are explicit: the transcript is part of the listening answer
+     * and is never selected.
+     *
+     * @return array<int, array{key: string, title: string, kind: string, body: string|null, audioUrl: string|null}>
+     */
+    private function passages(Lesson $lesson): array
+    {
+        /** @var Collection<int, int> $order */
+        $order = $lesson->exercises()
+            ->active()
+            ->whereNotNull('passage_id')
+            ->orderBy('position')
+            ->pluck('passage_id')
+            ->unique()
+            ->values();
+
+        if ($order->isEmpty()) {
+            return [];
+        }
+
+        $passages = Passage::query()
+            ->active()
+            ->whereIn('id', $order)
+            ->get(['id', 'key', 'title', 'body', 'audio_path'])
+            ->keyBy('id');
+
+        return $order
+            ->map(fn (int $id): ?Passage => $passages->get($id))
+            ->filter()
+            ->map(fn (Passage $passage): array => [
+                'key' => $passage->key,
+                'title' => $passage->title,
+                // Reading passages carry a body; listening ones only audio.
+                'kind' => $passage->body !== null ? 'reading' : 'listening',
+                'body' => $passage->body,
+                'audioUrl' => $this->audioUrl($passage),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /** The audio route while the passage's MP3 exists, otherwise null. */
+    private function audioUrl(Passage $passage): ?string
+    {
+        $path = $passage->audio_path;
+
+        if ($path === null
+            || strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'mp3'
+            || ! Storage::disk('content-audio')->exists($path)) {
+            return null;
+        }
+
+        return route('passages.audio', $passage->key, false);
     }
 }

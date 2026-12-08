@@ -103,6 +103,13 @@ export const page = {
                     listen_example: 'Listen to the example for “:term”',
                 },
                 markdown: { table: 'Scrollable table' },
+                passages: {
+                    title: 'Reading and listening',
+                    notice: 'Practice with these passages arrives later. For now, read and listen.',
+                    kind: { reading: 'Reading', listening: 'Listening' },
+                    player: 'Audio: :title',
+                    audio_coming_soon: 'Audio coming soon',
+                },
                 coming_soon: {
                     title: 'Coming soon',
                     body: 'These levels open as their lessons are written.',

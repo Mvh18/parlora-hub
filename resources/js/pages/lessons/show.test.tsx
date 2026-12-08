@@ -23,6 +23,7 @@ function props(overrides: Partial<LessonShowProps> = {}): LessonShowProps {
                 es: '## Yo soy\n\nTeoría en español',
             },
             vocabulary: [],
+            passages: [],
             status: 'in_progress',
             unit: { key: 'a1.u01', position: 1, title: 'Hello, world' },
             level: { key: 'a1', code: 'A1', title: 'Beginner' },
