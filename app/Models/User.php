@@ -77,6 +77,12 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Pas
         return $this->hasMany(LessonProgress::class);
     }
 
+    /** @return HasMany<ExerciseAttempt, $this> */
+    public function exerciseAttempts(): HasMany
+    {
+        return $this->hasMany(ExerciseAttempt::class);
+    }
+
     /**
      * The panel rule lives in one place: the `accessContentPanel` gate.
      */
