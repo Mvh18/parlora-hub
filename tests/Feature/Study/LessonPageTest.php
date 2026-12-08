@@ -34,6 +34,7 @@ test('it renders the lesson page with its level, unit, type and title', function
                 ->where('title', 'To be')
                 ->has('theory.en')
                 ->where('vocabulary', [])
+                ->where('passages', [])
                 ->where('status', 'in_progress')
                 ->where('unit.position', 1)
                 ->has('unit.title')

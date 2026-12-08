@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, CircleCheck } from 'lucide-react';
 import { useState } from 'react';
+import { LessonPassages } from '@/components/lesson-passages';
 import { Markdown } from '@/components/markdown';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -134,6 +135,8 @@ export default function LessonShow({
                         </ul>
                     </section>
                 )}
+
+                <LessonPassages passages={lesson.passages} />
 
                 <CompletionBar lesson={lesson} />
 

@@ -69,12 +69,28 @@ export type VocabularyItem = {
     example: string | null;
 };
 
+export type PassageKind = 'reading' | 'listening';
+
+/**
+ * A reading text or listening audio used by the lesson's exercises. The
+ * transcript never reaches the browser; `audioUrl` is null while the MP3
+ * is missing.
+ */
+export type LessonPassage = {
+    key: string;
+    title: string;
+    kind: PassageKind;
+    body: string | null;
+    audioUrl: string | null;
+};
+
 export type LessonDetail = {
     key: string;
     type: LessonType;
     title: string;
     theory: LessonTheory;
     vocabulary: VocabularyItem[];
+    passages: LessonPassage[];
     status: LessonStatus;
     unit: { key: string; position: number; title: string };
     level: { key: string; code: string; title: string };
