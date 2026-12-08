@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\LessonController;
 use App\Http\Controllers\LessonProgressController;
+use App\Http\Controllers\PassageAudioController;
 use App\Models\Lesson;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('lessons/{lesson:key}', [LessonController::class, 'show'])->name('lessons.show');
     Route::post('lessons/{lesson:key}/complete', [LessonProgressController::class, 'store'])->name('lessons.complete');
     Route::delete('lessons/{lesson:key}/complete', [LessonProgressController::class, 'destroy'])->name('lessons.uncomplete');
+    Route::get('passages/{passage:key}/audio', PassageAudioController::class)->name('passages.audio');
 });
 
 require __DIR__.'/settings.php';
