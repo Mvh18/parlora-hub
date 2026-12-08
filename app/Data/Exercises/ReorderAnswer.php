@@ -8,11 +8,22 @@ use Spatie\LaravelData\Data;
 final class ReorderAnswer extends Data implements FitsContent
 {
     /**
-     * @param  list<string>  $order  token ids in the order the learner arranged them
+     * @param  array<int|string, string>  $order  token ids in the order the learner arranged them; a client
+     *                                            may send them keyed, so read them through ids()
      */
     public function __construct(
         public array $order,
     ) {}
+
+    /**
+     * The token ids in the order the learner arranged them.
+     *
+     * @return list<string>
+     */
+    public function ids(): array
+    {
+        return array_values($this->order);
+    }
 
     /** @return array<string, mixed> */
     public static function rules(): array
@@ -30,7 +41,7 @@ final class ReorderAnswer extends Data implements FitsContent
         }
 
         $expected = ExerciseIds::of($content->tokens);
-        $sent = $this->order;
+        $sent = $this->ids();
         sort($expected);
         sort($sent);
 
