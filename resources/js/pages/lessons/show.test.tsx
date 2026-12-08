@@ -1,6 +1,12 @@
 import { router } from '@inertiajs/react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import LessonShow from '@/pages/lessons/show';
 import type { LessonShowProps } from '@/types';
 
@@ -16,6 +22,7 @@ function props(overrides: Partial<LessonShowProps> = {}): LessonShowProps {
                 en: '## I am\n\nEnglish theory',
                 es: '## Yo soy\n\nTeoría en español',
             },
+            vocabulary: [],
             status: 'in_progress',
             unit: { key: 'a1.u01', position: 1, title: 'Hello, world' },
             level: { key: 'a1', code: 'A1', title: 'Beginner' },
@@ -26,6 +33,12 @@ function props(overrides: Partial<LessonShowProps> = {}): LessonShowProps {
         ...overrides,
     };
 }
+
+// The theory renderer is lazy-loaded; load it once up front so a cold import
+// on a slow file system does not outlast findBy's one-second wait.
+beforeAll(async () => {
+    await import('@/components/markdown-content');
+}, 60_000);
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -181,5 +194,58 @@ describe('LessonShow', () => {
         expect(
             screen.getByRole('link', { name: 'All lessons' }).className,
         ).toMatch(/\bmin-h-11\b/);
+    });
+
+    it('lists no vocabulary section when the lesson has none', () => {
+        render(<LessonShow {...props()} />);
+
+        expect(
+            screen.queryByRole('heading', { name: 'Vocabulary' }),
+        ).toBeNull();
+    });
+
+    it('shows the vocabulary cards in order with meanings that follow the theory switch', async () => {
+        const base = props();
+
+        render(
+            <LessonShow
+                {...props({
+                    lesson: {
+                        ...base.lesson,
+                        vocabulary: [
+                            {
+                                key: 'a1.u01.l02.v01',
+                                term: 'hello',
+                                kind: 'word',
+                                meaning: { en: 'a greeting', es: 'hola' },
+                                example: "Hello, I'm Anna.",
+                            },
+                            {
+                                key: 'a1.u01.l02.v02',
+                                term: 'wake up',
+                                kind: 'phrasal_verb',
+                                meaning: { en: 'stop sleeping' },
+                                example: null,
+                            },
+                        ],
+                    },
+                })}
+            />,
+        );
+
+        const section = screen.getByRole('region', { name: 'Vocabulary' });
+        const terms = within(section)
+            .getAllByRole('heading', { level: 3 })
+            .map((heading) => heading.textContent);
+
+        expect(terms).toEqual(['hello', 'wake up']);
+        expect(screen.getByText('a greeting')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('radio', { name: 'Spanish' }));
+
+        expect(await screen.findByText('hola')).toBeInTheDocument();
+        expect(screen.queryByText('a greeting')).toBeNull();
+        // No Spanish meaning: English stays.
+        expect(screen.getByText('stop sleeping')).toBeInTheDocument();
     });
 });

@@ -92,6 +92,16 @@ export const page = {
                     previous: 'Previous',
                     next: 'Next',
                 },
+                vocabulary: {
+                    title: 'Vocabulary',
+                    kind: {
+                        word: 'Word',
+                        phrasal_verb: 'Phrasal verb',
+                        expression: 'Expression',
+                    },
+                    listen_term: 'Listen to “:term”',
+                    listen_example: 'Listen to the example for “:term”',
+                },
                 markdown: { table: 'Scrollable table' },
                 coming_soon: {
                     title: 'Coming soon',

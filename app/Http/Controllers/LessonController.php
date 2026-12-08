@@ -8,6 +8,7 @@ use App\Models\Lesson;
 use App\Models\Level;
 use App\Models\Unit;
 use App\Models\User;
+use App\Models\VocabularyItem;
 use App\Study\LevelSummary;
 use App\Study\StudyProgress;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -96,6 +97,7 @@ class LessonController extends Controller
                     $lesson->getTranslations('theory'),
                     fn (mixed $text): bool => is_string($text) && $text !== '',
                 ),
+                'vocabulary' => $this->vocabulary($lesson),
                 'status' => ($progress->statusOf($lesson) ?? LessonStatus::InProgress)->value,
                 'unit' => [
                     'key' => $lesson->unit->key,
@@ -112,6 +114,28 @@ class LessonController extends Controller
             'previous' => $this->link($neighbours['previous']),
             'next' => $this->link($neighbours['next']),
         ]);
+    }
+
+    /**
+     * The lesson's active vocabulary in position order. The meaning comes in
+     * every available locale; the page shows the theory locale and falls back
+     * to English.
+     *
+     * @return array<int, array{key: string, term: string, kind: string, meaning: array<string>, example: string|null}>
+     */
+    private function vocabulary(Lesson $lesson): array
+    {
+        return $lesson->vocabularyItems()->active()->get()
+            ->map(fn (VocabularyItem $item) => [
+                'key' => $item->key,
+                'term' => $item->term,
+                'kind' => $item->kind->value,
+                'meaning' => array_filter(
+                    $item->getTranslations('meaning'),
+                    fn (mixed $text): bool => is_string($text) && $text !== '',
+                ),
+                'example' => $item->example,
+            ])->values()->all();
     }
 
     /**

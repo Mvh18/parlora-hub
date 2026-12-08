@@ -54,6 +54,19 @@ return [
         'next' => 'Next',
     ],
 
+    // Vocabulary cards on the lesson page.
+    'vocabulary' => [
+        'title' => 'Vocabulary',
+        'kind' => [
+            'word' => 'Word',
+            'phrasal_verb' => 'Phrasal verb',
+            'expression' => 'Expression',
+        ],
+        // :term is the word or phrase spoken aloud.
+        'listen_term' => 'Listen to “:term”',
+        'listen_example' => 'Listen to the example for “:term”',
+    ],
+
     'markdown' => [
         // Names the horizontally scrollable box around a wide table.
         'table' => 'Scrollable table',
