@@ -94,6 +94,20 @@ final class StudyProgress
     }
 
     /**
+     * The learner's status for every lesson they have opened, keyed by lesson
+     * id. A lesson missing from the map has not been started.
+     *
+     * @return array<int, LessonStatus>
+     */
+    public function lessonStatuses(): array
+    {
+        return LessonProgress::query()
+            ->where('user_id', $this->user->id)
+            ->pluck('status', 'lesson_id')
+            ->all();
+    }
+
+    /**
      * The learner opened the lesson: remember it as in progress and touch
      * `last_viewed_at`. A completed lesson stays completed.
      */
