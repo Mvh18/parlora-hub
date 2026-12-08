@@ -1,8 +1,9 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { CircleCheck, CircleDashed } from 'lucide-react';
 import { useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { useTrans } from '@/hooks/use-trans';
+import { show } from '@/routes/lessons';
 import type {
     CourseLevel,
     LessonStatus,
@@ -178,17 +179,19 @@ function LessonRow({ lesson }: { lesson: LessonSummary }) {
     const { t } = useTrans();
 
     return (
-        <li
-            data-status={lesson.status}
-            className="flex min-h-11 items-center gap-3 py-2"
-        >
-            <StatusMarker status={lesson.status} />
-            <span className="min-w-0 flex-1 text-body-sm text-ink">
-                {lesson.title}
-            </span>
-            <Badge variant="secondary">
-                {t(`lessons.type.${lesson.type}`)}
-            </Badge>
+        <li data-status={lesson.status} className="flex min-h-11 items-stretch">
+            <Link
+                href={show(lesson.key)}
+                className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-control py-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+                <StatusMarker status={lesson.status} />
+                <span className="min-w-0 flex-1 text-body-sm text-ink">
+                    {lesson.title}
+                </span>
+                <Badge variant="secondary">
+                    {t(`lessons.type.${lesson.type}`)}
+                </Badge>
+            </Link>
         </li>
     );
 }
