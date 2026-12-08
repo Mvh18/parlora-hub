@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\Exam;
 use App\Models\ExamQuestion;
+use App\Models\ExamSection;
 use App\Models\Exercise;
 use App\Models\Lesson;
 use App\Models\Passage;
@@ -122,7 +124,10 @@ test('archived passages and passages of archived exercises are left out', functi
 
 test('exam passages and passages of other lessons never appear', function () {
     $lesson = studyLesson();
-    ExamQuestion::factory()->create(['passage_id' => Passage::factory()->reading()->create()->id]);
+    // The exam hangs off the lesson's level: a factory level of its own
+    // would pick a random CEFR code and could clash with A1.
+    $section = ExamSection::factory()->for(Exam::factory()->for($lesson->unit->level))->create();
+    ExamQuestion::factory()->for($section, 'section')->create(['passage_id' => Passage::factory()->reading()->create()->id]);
     exerciseWith(studyLesson('A1', 1, 2), Passage::factory()->reading()->create(), 1);
 
     $this->actingAs(User::factory()->create())
