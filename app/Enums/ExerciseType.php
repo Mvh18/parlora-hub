@@ -2,21 +2,30 @@
 
 namespace App\Enums;
 
+use App\Data\Exercises\DictationAnswer;
 use App\Data\Exercises\DictationContent;
 use App\Data\Exercises\DictationSolution;
+use App\Data\Exercises\FillGapAnswer;
 use App\Data\Exercises\FillGapContent;
 use App\Data\Exercises\FillGapSolution;
+use App\Data\Exercises\FitsContent;
+use App\Data\Exercises\MatchingAnswer;
 use App\Data\Exercises\MatchingContent;
 use App\Data\Exercises\MatchingSolution;
+use App\Data\Exercises\MultipleChoiceAnswer;
 use App\Data\Exercises\MultipleChoiceContent;
 use App\Data\Exercises\MultipleChoiceSolution;
+use App\Data\Exercises\ReorderAnswer;
 use App\Data\Exercises\ReorderContent;
 use App\Data\Exercises\ReorderSolution;
+use App\Data\Exercises\SpeakingAnswer;
 use App\Data\Exercises\SpeakingContent;
 use App\Data\Exercises\SpeakingSolution;
+use App\Data\Exercises\TransformationAnswer;
 use App\Data\Exercises\TransformationContent;
 use App\Data\Exercises\TransformationSolution;
 use App\Data\Exercises\ValidatesAgainstContent;
+use App\Data\Exercises\WritingAnswer;
 use App\Data\Exercises\WritingContent;
 use App\Data\Exercises\WritingSolution;
 use App\Enums\Concerns\HasValues;
@@ -25,8 +34,9 @@ use Spatie\LaravelData\Data;
 /**
  * The exercise catalogue shared by lesson exercises and exam questions.
  *
- * Each case maps to one content class (shown to the learner) and one
- * solution class (server only) under `App\Data\Exercises`.
+ * Each case maps to one content class (shown to the learner), one solution
+ * class (server only) and one answer class (what the learner sends) under
+ * `App\Data\Exercises`.
  */
 enum ExerciseType: string
 {
@@ -68,6 +78,25 @@ enum ExerciseType: string
             self::Dictation => DictationSolution::class,
             self::Writing => WritingSolution::class,
             self::Speaking => SpeakingSolution::class,
+        };
+    }
+
+    /**
+     * The class a learner's answer to this type is read into.
+     *
+     * @return class-string<Data&FitsContent>
+     */
+    public function answerClass(): string
+    {
+        return match ($this) {
+            self::MultipleChoice => MultipleChoiceAnswer::class,
+            self::FillGap => FillGapAnswer::class,
+            self::Reorder => ReorderAnswer::class,
+            self::Matching => MatchingAnswer::class,
+            self::Transformation => TransformationAnswer::class,
+            self::Dictation => DictationAnswer::class,
+            self::Writing => WritingAnswer::class,
+            self::Speaking => SpeakingAnswer::class,
         };
     }
 

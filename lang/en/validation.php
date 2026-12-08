@@ -235,7 +235,28 @@ return [
             'pair_unknown_id' => 'The pair refers to an id that does not exist.',
             'pair_left_repeated' => 'The left item ":id" is paired more than once.',
             'left_unpaired' => 'The left item ":id" has no pair.',
-            'word_limits' => 'The minimum words cannot be greater than the maximum words.',        ],
+            'word_limits' => 'The minimum words cannot be greater than the maximum words.',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Exercise Answers
+    |--------------------------------------------------------------------------
+    |
+    | Messages for an answer that does not fit the exercise it was sent to. The
+    | grading endpoint returns them as 422 errors, keyed by the failing field.
+    |
+    */
+
+    'exercise_answer' => [
+        'option_unknown' => 'The option ":id" is not one of the options.',
+        'single_option' => 'Select only one option.',
+        'gap_missing' => 'The gap ":id" needs a value; send an empty one if it was left blank.',
+        'gap_unknown' => '":id" is not a gap in this exercise.',
+        'order_not_permutation' => 'The order must use every word exactly once.',
+        'pair_unknown_id' => 'The pair refers to an item that does not exist.',
+        'pair_left_repeated' => 'The item ":id" is paired more than once.',
     ],
 
 ];
