@@ -45,9 +45,34 @@ export const page = {
                     afternoon: 'Good afternoon, :name',
                     evening: 'Good evening, :name',
                 },
+                subtitle: {
+                    current: "You're on unit :position of :level · :title",
+                    done: 'You have completed every lesson available so far.',
+                },
                 empty: {
                     title: 'Your lessons are on their way',
                     body: 'Lessons, practice and exams will appear here as each section opens.',
+                },
+                continue: {
+                    eyebrow: 'Continue where you left off',
+                    where: 'Unit :position of :level · :type',
+                    start: 'Start',
+                    resume: 'Continue',
+                    action_label: ':action: :title',
+                    done: {
+                        title: 'You have completed every lesson',
+                        body: 'Nothing is left to continue. Revisit any lesson whenever you like.',
+                        link: 'Browse lessons',
+                    },
+                },
+                levels: {
+                    title: 'Level path',
+                    state: {
+                        not_started: 'Not started',
+                        in_progress: 'In progress, :percentage%',
+                        completed: 'Completed, :percentage%',
+                        coming_soon: 'Coming soon',
+                    },
                 },
             },
             lessons: {
