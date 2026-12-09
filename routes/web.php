@@ -5,6 +5,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LessonController;
 use App\Http\Controllers\LessonProgressController;
 use App\Http\Controllers\PassageAudioController;
+use App\Http\Controllers\SelfAssessmentController;
 use App\Models\Exercise;
 use App\Models\Lesson;
 use Illuminate\Support\Facades\Route;
@@ -43,6 +44,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('exercises/{exercise}/attempts', [ExerciseAttemptController::class, 'store'])
         ->middleware('throttle:exercise-attempts')
         ->name('exercises.attempts.store');
+    Route::post('exercise-attempts/{attempt}/self-assessment', [SelfAssessmentController::class, 'store'])
+        ->whereNumber('attempt')
+        ->middleware('throttle:exercise-attempts')
+        ->name('exercise-attempts.self-assessment.store');
 });
 
 require __DIR__.'/settings.php';

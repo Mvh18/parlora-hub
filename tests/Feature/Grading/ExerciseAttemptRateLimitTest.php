@@ -60,3 +60,13 @@ test('the limit is documented and read only in config', function () {
     expect(config('hub.exercise_attempts_per_minute'))->toBe(30)
         ->and((string) file_get_contents(base_path('.env.example')))->toContain('HUB_EXERCISE_ATTEMPTS_PER_MINUTE=30');
 });
+
+test('the self-assessment endpoint shares the limiter', function () {
+    config()->set('hub.exercise_attempts_per_minute', 1);
+    $user = User::factory()->create();
+    $attempt = ExerciseAttempt::factory()->for($user)->for(Exercise::factory()->for(studyLesson())->writing())->awaitingSelfAssessment()->create();
+
+    $url = route('exercise-attempts.self-assessment.store', $attempt->id);
+    $this->actingAs($user)->postJson($url, ['criteria' => ['task' => 5, 'grammar' => 5]])->assertOk();
+    $this->actingAs($user)->postJson($url, ['criteria' => ['task' => 5, 'grammar' => 5]])->assertTooManyRequests();
+});
