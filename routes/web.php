@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\ExerciseAttemptController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LessonController;
 use App\Http\Controllers\LessonProgressController;
 use App\Http\Controllers\PassageAudioController;
+use App\Models\Exercise;
 use App\Models\Lesson;
 use Illuminate\Support\Facades\Route;
 
@@ -14,6 +16,15 @@ Route::bind('lesson', fn (string $key): Lesson => Lesson::query()
     ->active()
     ->where('lessons.key', $key)
     ->whereHas('unit', fn ($units) => $units->active()->whereHas('level', fn ($levels) => $levels->active()))
+    ->firstOrFail());
+
+// An exercise is addressed by its content key too, and only while it, its
+// lesson, unit and level are all active.
+Route::bind('exercise', fn (string $key): Exercise => Exercise::query()
+    ->active()
+    ->where('exercises.key', $key)
+    ->whereHas('lesson', fn ($lessons) => $lessons->active()
+        ->whereHas('unit', fn ($units) => $units->active()->whereHas('level', fn ($levels) => $levels->active())))
     ->firstOrFail());
 
 // Guests see the landing page; the guest middleware sends signed-in learners
@@ -28,6 +39,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('lessons/{lesson:key}/complete', [LessonProgressController::class, 'store'])->name('lessons.complete');
     Route::delete('lessons/{lesson:key}/complete', [LessonProgressController::class, 'destroy'])->name('lessons.uncomplete');
     Route::get('passages/{passage:key}/audio', PassageAudioController::class)->name('passages.audio');
+
+    Route::post('exercises/{exercise}/attempts', [ExerciseAttemptController::class, 'store'])
+        ->middleware('throttle:exercise-attempts')
+        ->name('exercises.attempts.store');
 });
 
 require __DIR__.'/settings.php';

@@ -259,4 +259,17 @@ return [
         'pair_left_repeated' => 'The item ":id" is paired more than once.',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Exercise attempts
+    |--------------------------------------------------------------------------
+    */
+
+    'exercise' => [
+        'no_audio' => 'This exercise has no audio yet, so it cannot be answered.',
+        'recording_required' => 'A speaking answer needs a recording.',
+        'already_assessed' => 'This attempt has already been scored.',
+        'unknown_criteria' => 'The scores include a criterion that is not in the rubric.',
+    ],
+
 ];

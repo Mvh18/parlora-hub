@@ -53,4 +53,17 @@ return [
         return $absolute ? $path : base_path($path);
     })(),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Exercise attempts rate limit
+    |--------------------------------------------------------------------------
+    |
+    | Answers (and self-assessments) a learner may submit per minute. The
+    | grading endpoint tells whether an answer is right, so this bounds how
+    | fast it can be probed.
+    |
+    */
+
+    'exercise_attempts_per_minute' => max(1, (int) env('HUB_EXERCISE_ATTEMPTS_PER_MINUTE', 30)),
+
 ];
