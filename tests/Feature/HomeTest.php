@@ -1,6 +1,9 @@
 <?php
 
+use App\Enums\CefrLevel;
+use App\Models\Level;
 use App\Models\User;
+use App\Study\StudyProgress;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
 
@@ -45,4 +48,130 @@ test('home shares the translations it renders', function () {
     expect($page['props']['translations']['home']['greeting'])
         ->toHaveKeys(['morning', 'afternoon', 'evening'])
         ->and($page['props']['translations']['nav']['home'])->toBe('Home');
+});
+
+/*
+ * Home's study props come from StudyProgress: what to continue and how far
+ * each level has got.
+ */
+
+/**
+ * @return array<string, mixed>
+ */
+function homeProps(User $user): array
+{
+    $page = test()->actingAs($user)->get(route('home'))->assertOk()->viewData('page');
+
+    return is_array($page) ? $page['props'] : [];
+}
+
+test('home without lessons has nothing to continue and no level path', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('home'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('home')
+            ->where('continueLesson', null)
+            ->where('currentUnit', null)
+            ->where('levels', []));
+});
+
+test('levels without any lesson keep the empty state props', function () {
+    Level::factory()->code(CefrLevel::A1)->create();
+
+    expect(homeProps(User::factory()->create())['levels'])->toBe([]);
+});
+
+test('a new learner starts the first lesson and sees the level path', function () {
+    studyLesson('A1', 1, 1);
+    studyLesson('A1', 1, 2);
+    Level::factory()->code(CefrLevel::A2)->create();
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('home'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('home')
+            ->has('continueLesson', fn (AssertableInertia $lesson) => $lesson
+                ->where('key', 'a1.u01.l01')
+                ->where('status', 'not_started')
+                ->has('title')
+                ->has('type')
+                ->where('unit.position', 1)
+                ->has('unit.title')
+                ->where('level.code', 'A1'))
+            ->where('currentUnit.position', 1)
+            ->where('currentUnit.levelCode', 'A1')
+            ->has('currentUnit.title')
+            ->has('levels', 2)
+            ->has('levels.0', fn (AssertableInertia $level) => $level
+                ->where('code', 'A1')
+                ->has('key')
+                ->has('title')
+                ->where('percentage', 0)
+                ->where('state', 'not_started'))
+            ->has('levels.1', fn (AssertableInertia $level) => $level
+                ->where('code', 'A2')
+                ->has('key')
+                ->has('title')
+                ->where('percentage', null)
+                ->where('state', 'coming_soon')));
+});
+
+test('a learner in unit 5 continues there', function () {
+    foreach ([1, 5] as $unit) {
+        foreach ([1, 2] as $lesson) {
+            studyLesson('A1', $unit, $lesson);
+        }
+    }
+
+    $user = User::factory()->create();
+    (new StudyProgress($user))->recordView(studyLesson('A1', 5, 1));
+
+    $this->actingAs($user)
+        ->get(route('home'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('continueLesson.key', 'a1.u05.l01')
+            ->where('continueLesson.status', 'in_progress')
+            ->where('currentUnit.position', 5)
+            ->where('currentUnit.levelCode', 'A1'));
+});
+
+test('a learner who completed a lesson sees the level percentage', function () {
+    foreach ([1, 2, 3, 4] as $lesson) {
+        studyLesson('A1', 1, $lesson);
+    }
+
+    $user = User::factory()->create();
+    (new StudyProgress($user))->complete(studyLesson('A1', 1, 1));
+
+    $props = homeProps($user);
+
+    expect($props['levels'][0]['percentage'])->toBe(25)
+        ->and($props['levels'][0]['state'])->toBe('in_progress')
+        ->and($props['continueLesson']['key'])->toBe('a1.u01.l02')
+        ->and($props['continueLesson']['status'])->toBe('not_started');
+});
+
+test('when every lesson is completed there is nothing to continue', function () {
+    $user = User::factory()->create();
+    $progress = new StudyProgress($user);
+    $progress->complete(studyLesson('A1', 1, 1));
+    $progress->complete(studyLesson('A1', 1, 2));
+
+    $this->actingAs($user)
+        ->get(route('home'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('continueLesson', null)
+            ->where('currentUnit', null)
+            ->has('levels', 1)
+            ->where('levels.0.percentage', 100)
+            ->where('levels.0.state', 'completed'));
+});
+
+test('home never sends solutions or transcripts', function () {
+    studyLesson();
+
+    $json = json_encode(homeProps(User::factory()->create()), JSON_THROW_ON_ERROR);
+
+    expect($json)->not->toContain('solution')
+        ->and($json)->not->toContain('transcript');
 });

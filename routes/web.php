@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LessonController;
 use App\Http\Controllers\LessonProgressController;
 use App\Http\Controllers\PassageAudioController;
@@ -20,7 +21,7 @@ Route::bind('lesson', fn (string $key): Lesson => Lesson::query()
 Route::inertia('/', 'welcome')->middleware('guest')->name('welcome');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('home', 'home')->name('home');
+    Route::get('home', HomeController::class)->name('home');
 
     Route::get('lessons', [LessonController::class, 'index'])->name('lessons.index');
     Route::get('lessons/{lesson:key}', [LessonController::class, 'show'])->name('lessons.show');
