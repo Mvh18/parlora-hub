@@ -59,6 +59,6 @@ class AppServiceProvider extends ServiceProvider
     protected function configureRateLimiting(): void
     {
         RateLimiter::for('exercise-attempts', fn (Request $request): Limit => Limit::perMinute(config()->integer('hub.exercise_attempts_per_minute'))
-            ->by((string) $request->user()->id));
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
     }
 }
