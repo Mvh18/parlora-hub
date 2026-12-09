@@ -4,10 +4,12 @@ use App\Data\Exercises\ExercisePayloads;
 use App\Enums\CefrLevel;
 use App\Enums\ExerciseType;
 use App\Exceptions\InvalidExercisePayload;
+use App\Models\Exercise;
 use App\Models\Lesson;
 use App\Models\Level;
 use App\Models\Unit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\SolutionLeaks;
 use Tests\TestCase;
 
 /*
@@ -42,6 +44,19 @@ pest()->extend(TestCase::class)
 
 expect()->extend('toBeOne', function () {
     return $this->toBe(1);
+});
+
+/**
+ * The "no solution before answering" contract: the value (a response, an
+ * array or a string) carries no `solution` key, no explanation and no solution
+ * secret of the given exercises. Use it on every page that lists exercises.
+ */
+expect()->extend('toRevealNoSolutionOf', function (Exercise ...$exercises) {
+    $leaks = SolutionLeaks::leaksIn($this->value, ...$exercises);
+
+    expect($leaks)->toBe([], 'The value reveals a solution: '.implode('; ', $leaks));
+
+    return $this;
 });
 
 /*

@@ -8,43 +8,12 @@ use Database\Factories\Support\ExerciseSamples;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\Finder\Finder;
-
-/**
- * Every string in a payload that the learner cannot already read in `content`.
- *
- * @param  array<string, mixed>  $solution
- * @return list<string>
- */
-function secretsOf(array $solution, array $content): array
-{
-    $visible = json_encode($content);
-    $strings = [];
-
-    array_walk_recursive($solution, function (mixed $value) use (&$strings): void {
-        if (is_string($value) && strlen($value) > 3) {
-            $strings[] = $value;
-        }
-    });
-
-    return array_values(array_filter($strings, fn (string $s): bool => ! str_contains((string) $visible, $s)));
-}
-
-/** @param  array<string, mixed>  $data */
-function containsKey(array $data, string $key): bool
-{
-    foreach ($data as $name => $value) {
-        if ($name === $key || (is_array($value) && containsKey($value, $key))) {
-            return true;
-        }
-    }
-
-    return false;
-}
+use Tests\Support\SolutionLeaks;
 
 describe('exercise serialisation', function () {
     test('the solution is omitted from toArray and toJson for every type', function (ExerciseType $type) {
         $exercise = Exercise::factory()->ofType($type)->create()->fresh();
-        $secrets = secretsOf(ExerciseSamples::solution($type), ExerciseSamples::content($type));
+        $secrets = SolutionLeaks::secretsOf(ExerciseSamples::solution($type), ExerciseSamples::content($type));
 
         expect($exercise->toArray())->not->toHaveKey('solution')
             ->and($exercise->toJson())->not->toContain('"solution"');
@@ -80,8 +49,8 @@ describe('nested serialisation', function () {
         $json = json_encode($output);
 
         expect($output['exercises'])->toHaveCount(3)
-            ->and(containsKey($output, 'solution'))->toBeFalse()
-            ->and(containsKey($output, 'transcript'))->toBeFalse()
+            ->and(SolutionLeaks::containsKey($output, 'solution'))->toBeFalse()
+            ->and(SolutionLeaks::containsKey($output, 'transcript'))->toBeFalse()
             ->and($json)->not->toContain('purple')
             ->and($json)->not->toContain('lovely today');
     });
@@ -92,8 +61,8 @@ describe('nested serialisation', function () {
 
         $output = $passage->load('exercises')->toArray();
 
-        expect(containsKey($output, 'solution'))->toBeFalse()
-            ->and(containsKey($output, 'transcript'))->toBeFalse();
+        expect(SolutionLeaks::containsKey($output, 'solution'))->toBeFalse()
+            ->and(SolutionLeaks::containsKey($output, 'transcript'))->toBeFalse();
     });
 });
 
