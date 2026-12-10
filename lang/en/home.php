@@ -15,9 +15,42 @@ return [
         'evening' => 'Good evening, :name',
     ],
 
+    // Under the greeting: :position is the unit number, :level the CEFR code, :title the unit name.
+    'subtitle' => [
+        'current' => 'You\'re on unit :position of :level · :title',
+        'done' => 'You have completed every lesson available so far.',
+    ],
+
     'empty' => [
         'title' => 'Your lessons are on their way',
         'body' => 'Lessons, practice and exams will appear here as each section opens. There is nothing to do yet — come back soon.',
+    ],
+
+    'continue' => [
+        'eyebrow' => 'Continue where you left off',
+        // :position is the unit number, :level the CEFR code, :type the lesson type.
+        'where' => 'Unit :position of :level · :type',
+        'start' => 'Start',
+        'resume' => 'Continue',
+        // The button's accessible name: :action is Start or Continue, :title the lesson.
+        'action_label' => ':action: :title',
+        'done' => [
+            'title' => 'You have completed every lesson',
+            'body' => 'Nothing is left to continue. Revisit any lesson whenever you like.',
+            'link' => 'Browse lessons',
+        ],
+    ],
+
+    'levels' => [
+        'title' => 'Level path',
+        // :code is the CEFR code (A1), :title the level name.
+        'progress' => 'Progress in :code',
+        'state' => [
+            'not_started' => 'Not started',
+            'in_progress' => 'In progress, :percentage%',
+            'completed' => 'Completed, :percentage%',
+            'coming_soon' => 'Coming soon',
+        ],
     ],
 
 ];
