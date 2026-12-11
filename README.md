@@ -4,9 +4,20 @@
 Study CEFR levels A1 to C1 with server-graded exercises, level exams that unlock
 the next module, and a mistakes notebook that shows where you fail most.
 
-> 🚧 **Work in progress.** Phase 0 is done: the skeleton runs locally with
-> sign-in, the app shell and an empty Home. Lessons, practice and exams come
-> in the next phases. [Leer en español](README.es.md).
+> 🚧 **Work in progress.** Sign-in, the app shell and the A1 study experience
+> run locally: read lessons, mark them completed and continue from Home.
+> Exams and the rest of practice come in the next phases.
+> [Leer en español](README.es.md).
+
+## What you can do today
+
+- **Study A1 lessons** — theory in English with an optional Spanish
+  translation, vocabulary and reading passages, and a listen button where your
+  browser has an English voice.
+- **Keep your place** — mark lessons completed; Home and the lesson list show
+  your progress per level and where to continue.
+- **Try it on your phone** — opt in to LAN access on a trusted network
+  ([CONTRIBUTING](CONTRIBUTING.md#use-hub-from-your-phone)).
 
 ## Principles
 

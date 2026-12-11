@@ -5,10 +5,21 @@ Estudia los niveles MCER A1 a C1 con ejercicios corregidos en el servidor,
 exámenes por nivel que desbloquean el siguiente módulo y un cuaderno de errores
 que muestra dónde fallas más.
 
-> 🚧 **En construcción.** La fase 0 está terminada: el esqueleto corre en
-> local con inicio de sesión, la estructura de la app y una página de inicio
-> vacía. Las lecciones, la práctica y los exámenes llegan en las siguientes
-> fases. [Read in English](README.md).
+> 🚧 **En construcción.** El inicio de sesión, la estructura de la app y la
+> experiencia de estudio de A1 ya corren en local: lee lecciones, márcalas como
+> completadas y continúa desde Inicio. Los exámenes y el resto de la práctica
+> llegan en las siguientes fases. [Read in English](README.md).
+
+## Qué puedes hacer hoy
+
+- **Estudiar las lecciones de A1** — teoría en inglés con traducción opcional
+  al español, vocabulario y textos de lectura, y un botón de escucha si tu
+  navegador tiene una voz en inglés.
+- **Guardar tu avance** — marca las lecciones como completadas; Inicio y la
+  lista de lecciones muestran tu progreso por nivel y dónde continuar.
+- **Probarlo en tu teléfono** — activa el acceso por la red local en una red
+  de confianza ([CONTRIBUTING](CONTRIBUTING.md#use-hub-from-your-phone), en
+  inglés).
 
 ## Principios
 

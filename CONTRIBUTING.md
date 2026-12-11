@@ -76,7 +76,8 @@ docker compose exec app pnpm check
 
 `composer dev` (the `app` command) runs the web server, Horizon, the log tail
 and Vite together; follow them with `docker compose logs -f app`. Every port
-is published on `127.0.0.1` only. If a port is taken (a native PostgreSQL on
+is published on `127.0.0.1` only, except the app port when you opt in to LAN
+access ([below](#use-hub-from-your-phone)). If a port is taken (a native PostgreSQL on
 5432, for example), change `APP_PORT`, `VITE_PORT` or the matching
 `FORWARD_*` variable in `.env`. `docker compose down -v` removes the database
 and the package volumes.
@@ -89,6 +90,49 @@ docker compose exec app php artisan hub:make-admin you@example.com  # --revoke r
 
 Set `HUB_REGISTRATION_ENABLED=false` in `.env` once your account exists; the
 sign-up page then returns 404.
+
+#### Use Hub from your phone
+
+By default Hub is reachable from this computer only. To check the study screens
+on a real phone, opt in to LAN access for a while:
+
+1. Find the computer's LAN IP address (`ipconfig` on Windows, look for the IPv4
+   address of your Wi-Fi or Ethernet adapter, for example `192.168.1.20`). The
+   phone must be on the same network.
+2. In `.env`, set both variables, using that address:
+
+   ```dotenv
+   HUB_BIND_ADDRESS=192.168.1.20
+   APP_URL=http://192.168.1.20:8000
+   ```
+
+3. Build the assets, because the Vite dev server stays on `127.0.0.1` and a
+   phone cannot reach it, then recreate the stack so the new binding applies:
+
+   ```sh
+   docker compose exec app pnpm build
+   docker compose up -d
+   ```
+
+4. Open `http://192.168.1.20:8000` on the phone.
+5. If the phone cannot connect, allow inbound TCP on the app port (8000) in
+   Windows Defender Firewall for the **Private** profile only, never Public.
+
+Read these before you turn it on:
+
+- Use it only on a network you trust. Hub is served over plain HTTP, and anyone
+  who can reach the address can reach the sign-in page.
+- Never use `0.0.0.0` or a public address, and never forward the port from your
+  router.
+- Set `HUB_REGISTRATION_ENABLED=false` first, so nobody else can sign up.
+- Passkeys and other WebAuthn features need HTTPS (or `localhost`), so they are
+  not available over the LAN address. Sign in with your password.
+- Only the app port is opened. The database, Valkey, Mailpit and Vite stay on
+  `127.0.0.1`.
+
+When you are done, remove `HUB_BIND_ADDRESS` (or set it back to `127.0.0.1`),
+restore `APP_URL=http://127.0.0.1:8000`, run `docker compose up -d` again and
+delete the firewall rule.
 
 #### Content panel
 
