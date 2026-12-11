@@ -14,6 +14,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
@@ -68,6 +69,12 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Pas
             if ($user->isDirty('learner_ref')) {
                 throw new LogicException('learner_ref is immutable.');
             }
+        });
+
+        // Recordings are deleted with the account; the attempt rows go with
+        // the foreign-key cascade.
+        static::deleting(function (User $user) {
+            Storage::disk('learner-audio')->deleteDirectory((string) $user->id);
         });
     }
 
