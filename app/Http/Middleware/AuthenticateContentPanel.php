@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Filament\Http\Middleware\Authenticate;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
@@ -30,6 +31,9 @@ class AuthenticateContentPanel extends Authenticate
         }
     }
 
+    /**
+     * @param  Request  $request  Untyped in the signature because Filament's parent is.
+     */
     protected function redirectTo($request): string
     {
         return route('login');
