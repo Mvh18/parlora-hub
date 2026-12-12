@@ -19,6 +19,8 @@ class ExerciseAudioController extends Controller
 {
     public function __invoke(Exercise $exercise): BinaryFileResponse
     {
+        // Phase 4: $this->authorize('view', $exercise->lesson->unit->level);
+
         $path = $exercise->audio_path;
         $disk = Storage::disk('content-audio');
 

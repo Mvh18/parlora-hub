@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -72,9 +73,11 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Pas
         });
 
         // Recordings are deleted with the account; the attempt rows go with
-        // the foreign-key cascade.
-        static::deleting(function (User $user) {
-            Storage::disk('learner-audio')->deleteDirectory((string) $user->id);
+        // the foreign-key cascade. Files go only once the row is really gone
+        // (after the query and after any surrounding transaction commits), so a
+        // failed account deletion never loses them.
+        static::deleted(function (User $user) {
+            DB::afterCommit(fn () => Storage::disk('learner-audio')->deleteDirectory((string) $user->id));
         });
     }
 

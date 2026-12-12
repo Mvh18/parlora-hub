@@ -3,6 +3,7 @@
 use App\Models\Exercise;
 use App\Models\ExerciseAttempt;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\AudioFiles;
 
@@ -89,4 +90,34 @@ test('deleting an account removes its recordings and rows, and only its own', fu
     Storage::disk('learner-audio')->assertExists($kept->audio_path);
     expect(Storage::disk('learner-audio')->directories())->toBe([(string) $staying->id])
         ->and(ExerciseAttempt::query()->pluck('id')->all())->toBe([$kept->id]);
+});
+
+test('a failed account deletion keeps the recordings', function () {
+    $user = User::factory()->create();
+    $attempt = recordedAttempt($user);
+    // Registered after the model's own listeners, so it runs last and stops
+    // the delete just before the query.
+    User::deleting(fn () => throw new RuntimeException('delete failed'));
+
+    expect(fn () => $user->delete())->toThrow(RuntimeException::class, 'delete failed');
+
+    Storage::disk('learner-audio')->assertExists($attempt->audio_path);
+    expect(User::query()->whereKey($user->id)->exists())->toBeTrue();
+});
+
+test('recordings stay until the transaction that deletes the account commits', function () {
+    $user = User::factory()->create();
+    $attempt = recordedAttempt($user);
+
+    try {
+        DB::transaction(function () use ($user) {
+            $user->delete();
+
+            throw new RuntimeException('rolled back');
+        });
+    } catch (RuntimeException) {
+    }
+
+    Storage::disk('learner-audio')->assertExists($attempt->audio_path);
+    expect(User::query()->whereKey($user->id)->exists())->toBeTrue();
 });
