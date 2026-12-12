@@ -58,6 +58,17 @@ return [
             'report' => false,
         ],
 
+        // Learner recordings of speaking answers. Private like content-audio:
+        // no URL and no `serve`; files leave only through the owner-only
+        // playback route and are deleted with the account.
+        'learner-audio' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/learner-audio'),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
