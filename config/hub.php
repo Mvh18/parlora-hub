@@ -66,4 +66,16 @@ return [
 
     'exercise_attempts_per_minute' => max(1, (int) env('HUB_EXERCISE_ATTEMPTS_PER_MINUTE', 30)),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Learner audio
+    |--------------------------------------------------------------------------
+    |
+    | The largest speaking recording, in kilobytes, accepted by the grading
+    | endpoint.
+    |
+    */
+
+    'learner_audio_max_kb' => max(1, (int) env('HUB_LEARNER_AUDIO_MAX_KB', 10240)),
+
 ];

@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\AttemptAudioController;
 use App\Http\Controllers\ExerciseAttemptController;
+use App\Http\Controllers\ExerciseAudioController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LessonController;
 use App\Http\Controllers\LessonProgressController;
@@ -48,6 +50,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->whereNumber('attempt')
         ->middleware('throttle:exercise-attempts')
         ->name('exercise-attempts.self-assessment.store');
+    Route::get('exercise-attempts/{attempt}/audio', AttemptAudioController::class)
+        ->whereNumber('attempt')
+        ->name('exercise-attempts.audio');
+    Route::get('exercises/{exercise}/audio', ExerciseAudioController::class)->name('exercises.audio');
 });
 
 require __DIR__.'/settings.php';

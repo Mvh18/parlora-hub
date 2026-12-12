@@ -20,6 +20,21 @@ function composeFile(): array
 }
 
 /**
+ * Bytes of a php.ini size such as `12M` or `512K`.
+ */
+function iniBytes(string $size): int
+{
+    $value = (int) $size;
+
+    return match (strtoupper(substr(trim($size), -1))) {
+        'G' => $value * 1024 ** 3,
+        'M' => $value * 1024 ** 2,
+        'K' => $value * 1024,
+        default => $value,
+    };
+}
+
+/**
  * @return array<string, string|null>
  */
 function envExample(): array
@@ -163,4 +178,16 @@ test('the dev command starts the web server, Horizon and Vite', function () {
         ->toContain('php artisan horizon')
         ->toContain('pnpm run dev')
         ->and(composeFile()['services']['app']['command'])->toBe(['composer', 'dev']);
+});
+
+test('the image lets PHP accept the largest speaking recording', function () {
+    $ini = parse_ini_file(base_path('docker/php/uploads.ini'));
+    $cap = (int) envExample()['HUB_LEARNER_AUDIO_MAX_KB'] * 1024;
+
+    expect($ini)->toBeArray()
+        ->and(iniBytes($ini['upload_max_filesize']))->toBeGreaterThanOrEqual($cap)
+        // The request also carries the other form fields.
+        ->and(iniBytes($ini['post_max_size']))->toBeGreaterThan(iniBytes($ini['upload_max_filesize']))
+        ->and((string) file_get_contents(base_path('Dockerfile')))
+        ->toContain('COPY docker/php/uploads.ini "$PHP_INI_DIR/conf.d/');
 });

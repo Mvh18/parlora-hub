@@ -13,6 +13,9 @@ COPY --from=mlocati/php-extension-installer:2@sha256:4fd45396c16685266d32bf147a2
 # pcntl and posix let Horizon supervise its workers; intl is required by Filament.
 RUN install-php-extensions pdo_pgsql redis pcntl zip intl
 
+# Upload limits large enough for the biggest speaking recording.
+COPY docker/php/uploads.ini "$PHP_INI_DIR/conf.d/zz-hub-uploads.ini"
+
 WORKDIR /app
 
 # Development stage: coverage, Composer and Node 24 with pnpm through
