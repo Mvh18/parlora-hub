@@ -229,6 +229,66 @@ The test suite runs on PostgreSQL, never SQLite: `phpunit.xml` selects the
 `hub_test` database and a guard in `tests/TestCase.php` refuses any other
 connection or a database name that does not end in `_test`.
 
+## Study experience
+
+A signed-in learner reads the A1 course from the browser: a Lessons index, a
+lesson page and a Home that shows where to continue.
+
+- **Routes.** All sit behind `auth` + `verified` and address content by its
+  stable key, never by id.
+
+  | Route                                    | Purpose                                          |
+  | ---------------------------------------- | ------------------------------------------------ |
+  | `GET /home`                              | Continue card and level path                     |
+  | `GET /lessons`                           | Every level with its units, lessons and progress |
+  | `GET /lessons/{key}`                     | One lesson (for example `/lessons/a1.u01.l01`)   |
+  | `POST`, `DELETE /lessons/{key}/complete` | Mark a lesson completed, or undo it              |
+  | `GET /passages/{key}/audio`              | Private listening audio                          |
+  | `PUT /settings/theory-locale`            | Remember the theory language                     |
+
+  Route binding only resolves active content: an archived lesson, or a lesson
+  of an archived unit or level, is a 404. Every level that has lessons can be
+  opened; previous and next walk the level in course order. Access rules for
+  levels arrive with exams and `level_unlocks`.
+
+- **Lesson progress.** The `lesson_progress` table holds one row per learner
+  and lesson (unique on `user_id` + `lesson_id`) with a `status` of
+  `in_progress` or `completed`, `last_viewed_at` and `completed_at`. Opening a
+  lesson upserts the row and a completed lesson stays completed; completing and
+  undoing are idempotent and act only on the authenticated user. Rows of
+  archived lessons are kept, so restoring a lesson brings its progress back,
+  but every query joins active lessons.
+- **`StudyProgress`.** `App\Study\StudyProgress` is the only place that
+  decides what "continue" means (the lesson opened most recently and not
+  completed, else the first not completed in course order) and how level
+  summaries are counted (lessons, completed, `floor` percentage, and a state of
+  `coming_soon`, `not_started`, `in_progress` or `completed`). Home, Lessons and
+  the lesson page share it, so the rules are tested once. `completed` means
+  every lesson is done, not that an exam was passed.
+- **Study rules.** Levels without lessons show as "Coming soon". Nothing is
+  locked: locking belongs to `level_unlocks`, which stays the single source of
+  truth for access.
+- **Markdown safety.** Theory and passages are Markdown, rendered in the
+  browser by `react-markdown` with `remark-gfm`. Raw HTML is dropped (`skipHtml`,
+  no `rehype-raw`) and links keep only `http`, `https` and `mailto` URLs, so
+  content is treated as untrusted even though it comes from the repository
+  and the content panel. The renderer is loaded lazily on lesson pages.
+- **Private audio.** Listening files live on the private `content-audio`
+  disk, never under `public/`. The audio route serves them only to signed-in
+  learners, only `.mp3` files, and the path comes from the passage row, never
+  from the request. It answers range requests so the player can seek. Lesson
+  props never carry transcripts or solutions.
+- **Theory language.** The theory is English by default. When a lesson has a
+  translation, an EN/ES switch appears and the choice is saved in
+  `users.theory_locale` (validated against `hub.content_locales`), so it
+  follows the learner across lessons and devices. Both languages travel in
+  the page props, so switching is instant. Vocabulary meanings follow the same
+  locale and fall back to English.
+- **Opt-in LAN access.** To try the screens on a phone, `HUB_BIND_ADDRESS`
+  changes the host address of the app port only; PostgreSQL, Valkey, Mailpit
+  and Vite stay on `127.0.0.1`, and a compose test enforces it. The setup and
+  its warnings are in [CONTRIBUTING.md](../CONTRIBUTING.md#use-hub-from-your-phone).
+
 ## Parlora Tutor boundary
 
 [Parlora Tutor](https://github.com/Mvh18/parlora-tutor) is a separate

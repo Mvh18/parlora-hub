@@ -141,3 +141,25 @@ test('relative links in the public docs point to files that exist', function () 
 
     expect($broken)->toBe([]);
 });
+
+test('the study experience and phone access are documented', function () {
+    expect((string) file_get_contents(base_path('docs/architecture.md')))
+        ->toContain('## Study experience')
+        ->toContain('lesson_progress')
+        ->toContain('StudyProgress')
+        ->toContain('content-audio')
+        ->toContain('theory_locale')
+        ->toContain('HUB_BIND_ADDRESS');
+
+    expect((string) file_get_contents(base_path('CONTRIBUTING.md')))
+        ->toContain('#### Use Hub from your phone')
+        ->toContain('HUB_BIND_ADDRESS')
+        ->toContain('APP_URL')
+        ->toContain('pnpm build')
+        ->toContain('HUB_REGISTRATION_ENABLED=false')
+        ->toContain('Private');
+
+    foreach (['README.md', 'README.es.md'] as $readme) {
+        expect((string) file_get_contents(base_path($readme)))->toContain('CONTRIBUTING.md#use-hub-from-your-phone');
+    }
+});

@@ -65,12 +65,18 @@ test('every compose service has a healthcheck', function () {
     }
 });
 
-test('every published port is bound to 127.0.0.1', function () {
+const APP_PORT_BINDING = '${HUB_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8000}:8000';
+
+test('every published port is bound to 127.0.0.1 except the app port, which can opt in to a LAN address', function () {
     $ports = collect(composeFile()['services'])->flatMap(fn (array $service) => $service['ports'] ?? []);
 
     expect($ports)->not->toBeEmpty();
 
-    $ports->each(fn (string $port) => expect($port)->toStartWith('127.0.0.1:'));
+    [$app, $others] = $ports->partition(fn (string $port) => str_starts_with($port, '${HUB_BIND_ADDRESS:-127.0.0.1}:'));
+
+    expect($app->values()->all())->toBe([APP_PORT_BINDING]);
+
+    $others->each(fn (string $port) => expect($port)->toStartWith('127.0.0.1:'));
 });
 
 test('every host port is overridable from .env with the documented default', function () {
@@ -78,13 +84,19 @@ test('every host port is overridable from .env with the documented default', fun
     $ports = collect(composeFile()['services'])->flatMap(fn (array $service) => $service['ports'] ?? []);
 
     $ports->each(function (string $port) use ($env) {
-        expect($port)->toMatch('/^127\.0\.0\.1:\$\{(\w+):-(\d+)\}:/');
+        $pattern = '/^(?:127\.0\.0\.1|\$\{HUB_BIND_ADDRESS:-127\.0\.0\.1\}):\$\{(\w+):-(\d+)\}:/';
 
-        preg_match('/^127\.0\.0\.1:\$\{(\w+):-(\d+)\}:/', $port, $matches);
+        expect($port)->toMatch($pattern);
+
+        preg_match($pattern, $port, $matches);
 
         expect($env)->toHaveKey($matches[1])
             ->and($env[$matches[1]])->toBe($matches[2]);
     });
+});
+
+test('HUB_BIND_ADDRESS defaults to loopback in .env.example', function () {
+    expect(envExample()['HUB_BIND_ADDRESS'])->toBe('127.0.0.1');
 });
 
 test('every variable compose.yaml interpolates is documented in .env.example', function () {

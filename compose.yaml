@@ -1,6 +1,8 @@
 # Local runtime (ADR 0002). Start everything with `docker compose up -d` and
-# open http://127.0.0.1:8000. Every port is published on 127.0.0.1 only; the
-# host ports come from APP_PORT, VITE_PORT and FORWARD_* in .env. The app
+# open http://127.0.0.1:8000. Every port is published on 127.0.0.1 only, except
+# the app port, whose host address is HUB_BIND_ADDRESS (127.0.0.1 unless you
+# opt in to LAN access, see CONTRIBUTING). The host ports come from APP_PORT,
+# VITE_PORT and FORWARD_* in .env. The app
 # reaches the other services by name (DB_HOST=postgres, ...), so .env holds
 # the in-network hosts and ports.
 name: parlora-hub
@@ -23,7 +25,7 @@ services:
       # Read by vite.config.ts; Vite does not load .env into its own process.
       VITE_PORT: ${VITE_PORT:-5173}
     ports:
-      - 127.0.0.1:${APP_PORT:-8000}:8000
+      - ${HUB_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8000}:8000
       # Vite listens on the same port inside and outside the container so the
       # URL it writes to public/hot works from the browser.
       - 127.0.0.1:${VITE_PORT:-5173}:${VITE_PORT:-5173}
