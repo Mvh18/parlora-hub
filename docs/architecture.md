@@ -289,6 +289,86 @@ lesson page and a Home that shows where to continue.
   and Vite stay on `127.0.0.1`, and a compose test enforces it. The setup and
   its warnings are in [CONTRIBUTING.md](../CONTRIBUTING.md#use-hub-from-your-phone).
 
+## Exercise grading
+
+The server grades every answer. The exercise player and the Phase 4 exams
+build on the pieces below; none of them sends a solution to the browser
+before the learner answers.
+
+- **Routes.** All sit behind `auth` + `verified` and answer JSON. The two
+  `POST` routes share the `exercise-attempts` rate limiter.
+
+  | Route                                               | Purpose                                           |
+  | --------------------------------------------------- | ------------------------------------------------- |
+  | `POST /exercises/{key}/attempts`                    | Grade an answer (`201`), or start self-assessment |
+  | `POST /exercise-attempts/{attempt}/self-assessment` | Score a writing or speaking attempt by criteria   |
+  | `GET /exercise-attempts/{attempt}/audio`            | Play back the learner's own recording             |
+  | `GET /exercises/{key}/audio`                        | Private dictation audio                           |
+
+  The exercise binding resolves only active exercises of active lessons,
+  units and levels (404 otherwise). A dictation without audio is a 422.
+  Someone else's attempt is a 404, so its existence does not leak.
+
+- **Attempts.** `exercise_attempts` is append-only: every answer is a new row
+  (`answer`, `score` 0–100, `is_correct`, `feedback`, `status`, `audio_path`).
+  The only update is a self-assessed attempt moving from
+  `awaiting_self_assessment` to `self_assessed`. The full history is kept for
+  the mistakes notebook and statistics; "the last attempt" of an exercise is
+  the newest row.
+- **Graders.** `App\Grading\ExerciseGrader` validates the answer against the
+  exercise content (a malformed answer is a 422, never a wrong one) and
+  dispatches on `ExerciseType` to one pure grader per type. Graders take the
+  content, solution and answer payloads, not models, so exam questions reuse
+  them. A new exercise type fails static analysis until it has a grader.
+- **Partial credit.** `score` is `floor(100 × correct items / items)`, so 100
+  means everything is right, and `is_correct` is true only at 100. Items are
+  the correct options (multiple choice, where wrong picks subtract), gaps,
+  matching pairs and dictation words (longest common subsequence). Reorder
+  and transformation are all or nothing against any accepted answer. The
+  response lists each item with the expected value and the exercise
+  explanation in the learner's theory language.
+- **Normalisation.** `AnswerNormaliser` is applied to the learner's answer and
+  to every accepted answer alike: typographic quotes and non-breaking spaces
+  become plain ones, text is lowercased, contractions are expanded (`don't` =
+  `do not`, `can't` = `cannot` = `can not`, `'m`, `'re`, `'ve`, `'ll`),
+  whitespace is collapsed and trailing `.`, `!` and `?` are dropped. `'s` and
+  `'d` are left alone (possessive or `is`/`has`; `would`/`had`). There is no
+  typo tolerance: authors add variants to `accepted`.
+- **Self-assessment.** Writing and speaking are graded in two steps. The
+  first request stores the attempt as `awaiting_self_assessment` and returns
+  the rubric and the model answer; the second scores each rubric criterion,
+  and the score is the share of the rubric total. Submitting twice answers
+  with a 409. `is_correct` stays null, so self-assessed attempts never count
+  towards accuracy. AI grading (Phase 6) will sit beside this, not replace it.
+- **Learner audio.** A speaking answer is a `multipart/form-data` upload. The
+  type is checked against an allow-list of the MIME types detected by the
+  server (WebM, Ogg, MP4/M4A, WAV), never the client's name or header, and
+  the size against `HUB_LEARNER_AUDIO_MAX_KB` (default 10240). Files go to
+  the private `learner-audio` disk (`storage/app/private/learner-audio`, no
+  URL) as `{user_id}/{ulid}.{ext}`; a failed insert deletes the file. Only
+  their owner can play them back, and the user's folder is removed after the
+  account is deleted (once the transaction commits). PHP's own upload limits
+  live in `docker/php/uploads.ini` (12M per file, 16M per request) and must
+  stay above the setting. There is no retention schedule yet: each attempt
+  keeps its file.
+- **Rate limit.** `HUB_EXERCISE_ATTEMPTS_PER_MINUTE` (default 30) bounds the
+  answers and self-assessments a learner may submit per minute, because the
+  endpoint tells whether an answer is right. Over the limit it answers 429
+  with `Retry-After`. Exam questions must not be graded through this
+  endpoint.
+- **Practice accuracy.** `App\Study\PracticeProgress` returns an `Accuracy`
+  (`answered`, `correct`, `total`, `percentage`) per level and per lesson.
+  `total` counts active auto-graded exercises (dictations need their audio);
+  `correct` counts those whose **last** attempt is right, and an unanswered
+  exercise counts as wrong. Phase 4 unlocks a level's exam when every lesson
+  is completed and the level's `percentage` is at least 80. Lesson
+  completion stays the learner's decision and is not changed by grading.
+- **Leak guard.** `App\Http\Presenters\LearnerExercise` is the only shape an
+  unanswered exercise may take in a response: no `solution`, no
+  `explanation`, no transcript. Every page or endpoint that lists exercises
+  must use it and assert `expect($response)->toRevealNoSolutionOf(...)` in
+  its tests (`tests/Support/SolutionLeaks.php`).
+
 ## Parlora Tutor boundary
 
 [Parlora Tutor](https://github.com/Mvh18/parlora-tutor) is a separate
