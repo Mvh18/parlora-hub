@@ -2,6 +2,7 @@
 
 namespace App\Content;
 
+use App\Access\LevelAccess;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -82,6 +83,11 @@ final class ContentImporter
         foreach (ContentTables::all() as $table) {
             $this->writeTable($table, $tree, $plan);
         }
+
+        // The import may create the first level or change which one it is:
+        // every account gets it, inside the same transaction (a dry run rolls
+        // it back with the rest).
+        app(LevelAccess::class)->grantInitialToAll();
     }
 
     /**

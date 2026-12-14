@@ -1,13 +1,16 @@
 <?php
 
+use App\Access\LevelAccess;
 use App\Data\Exercises\ExercisePayloads;
 use App\Enums\CefrLevel;
 use App\Enums\ExerciseType;
+use App\Enums\UnlockSource;
 use App\Exceptions\InvalidExercisePayload;
 use App\Models\Exercise;
 use App\Models\Lesson;
 use App\Models\Level;
 use App\Models\Unit;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\SolutionLeaks;
 use Tests\TestCase;
@@ -93,6 +96,15 @@ function studyLesson(string $level = 'A1', int $unit = 1, int $position = 1): Le
 
     return Lesson::query()->where('key', $lessonKey)->first()
         ?? Lesson::factory()->for($unitRow)->create(['key' => $lessonKey, 'position' => $position]);
+}
+
+/**
+ * Unlocks a level for a learner the way the application does, for tests whose
+ * learner was created before the level existed (and so got no `initial` row).
+ */
+function unlockLevel(User $user, Level $level, UnlockSource $source = UnlockSource::Manual): void
+{
+    app(LevelAccess::class)->grant($user, $level, $source);
 }
 
 /**
