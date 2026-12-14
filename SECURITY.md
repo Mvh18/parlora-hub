@@ -49,6 +49,11 @@ speaking exercises, which are personal data. In scope:
 - supply-chain issues in this repository: workflows, pinned actions,
   dependency policy, container images built from it.
 
+Learner recordings of speaking exercises are private: they are stored outside
+`public/` on a disk with no URL, served only to the learner who made them,
+never sent to Parlora Tutor yet, and deleted with the account. Access to
+another learner's recording is in scope.
+
 Out of scope:
 
 - vulnerabilities in Parlora Tutor (report them in its repository) or in

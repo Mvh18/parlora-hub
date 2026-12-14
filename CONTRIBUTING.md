@@ -91,6 +91,18 @@ docker compose exec app php artisan hub:make-admin you@example.com  # --revoke r
 Set `HUB_REGISTRATION_ENABLED=false` in `.env` once your account exists; the
 sign-up page then returns 404.
 
+Two more settings shape exercise grading:
+
+| Variable                           | Default | Meaning                                                      |
+| ---------------------------------- | ------- | ------------------------------------------------------------ |
+| `HUB_EXERCISE_ATTEMPTS_PER_MINUTE` | `30`    | Answers and self-assessments a learner may submit per minute |
+| `HUB_LEARNER_AUDIO_MAX_KB`         | `10240` | Largest speaking recording accepted, in kilobytes            |
+
+Keep `HUB_LEARNER_AUDIO_MAX_KB` below PHP's upload limits in
+`docker/php/uploads.ini` (12M per file); raising those needs
+`docker compose build app`. See
+[Exercise grading](docs/architecture.md#exercise-grading).
+
 #### Use Hub from your phone
 
 By default Hub is reachable from this computer only. To check the study screens
@@ -299,7 +311,9 @@ history; never bump versions by hand.
 - Never commit secrets, credentials or local absolute paths. The gitleaks hook
   and CI scan for secrets.
 - Exercise and exam solutions must never be sent to the browser before the
-  learner answers — not even inside page props.
+  learner answers — not even inside page props. Shape unanswered exercises
+  with `LearnerExercise` and cover every such response with
+  `toRevealNoSolutionOf()`.
 - New dependencies must have a licence compatible with the project: no GPL or
   AGPL code. CI checks every dependency change.
 
