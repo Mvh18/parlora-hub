@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Access\LevelAccess;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -66,6 +67,12 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Pas
             $user->learner_ref = (string) Str::uuid();
         });
 
+        // Every account starts with the first level of the course. With no
+        // level yet, content:import grants it later.
+        static::created(function (User $user) {
+            app(LevelAccess::class)->grantInitial($user);
+        });
+
         static::updating(function (User $user) {
             if ($user->isDirty('learner_ref')) {
                 throw new LogicException('learner_ref is immutable.');
@@ -85,6 +92,12 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Pas
     public function lessonProgress(): HasMany
     {
         return $this->hasMany(LessonProgress::class);
+    }
+
+    /** @return HasMany<LevelUnlock, $this> */
+    public function levelUnlocks(): HasMany
+    {
+        return $this->hasMany(LevelUnlock::class);
     }
 
     /** @return HasMany<ExerciseAttempt, $this> */

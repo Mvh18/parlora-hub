@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Access\LevelAccess;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -18,7 +19,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Remembers unlocked level ids for one request or job only.
+        $this->app->scoped(LevelAccess::class);
     }
 
     /**
