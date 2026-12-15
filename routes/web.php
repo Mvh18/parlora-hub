@@ -50,6 +50,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->whereNumber('attempt')
         ->middleware('throttle:exercise-attempts')
         ->name('exercise-attempts.self-assessment.store');
+    Route::get('exercise-attempts/{attempt}/self-assessment', [SelfAssessmentController::class, 'show'])
+        ->whereNumber('attempt')
+        ->middleware('throttle:exercise-attempts')
+        ->name('exercise-attempts.self-assessment.show');
     Route::get('exercise-attempts/{attempt}/audio', AttemptAudioController::class)
         ->whereNumber('attempt')
         ->name('exercise-attempts.audio');
