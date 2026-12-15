@@ -2,7 +2,11 @@
 
 namespace App\Providers;
 
+use App\Access\ExamHistory;
+use App\Access\ExamResults;
 use App\Access\LevelAccess;
+use App\Access\NullExamHistory;
+use App\Access\NullExamResults;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -21,6 +25,10 @@ class AppServiceProvider extends ServiceProvider
     {
         // Remembers unlocked level ids for one request or job only.
         $this->app->scoped(LevelAccess::class);
+
+        // Seams for add-level-exams, which rebinds both to exam_attempts.
+        $this->app->bind(ExamHistory::class, NullExamHistory::class);
+        $this->app->bind(ExamResults::class, NullExamResults::class);
     }
 
     /**
