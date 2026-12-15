@@ -6,6 +6,7 @@ use App\Data\Exercises\RubricCriterion;
 use App\Data\Exercises\SpeakingContent;
 use App\Data\Exercises\WritingContent;
 use App\Enums\AttemptStatus;
+use App\Grading\AttemptPayload;
 use App\Models\ExerciseAttempt;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -19,11 +20,31 @@ use InvalidArgumentException;
  * Step two of writing and speaking: the learner, who has now seen the rubric
  * and the model answer, scores themselves one criterion at a time.
  *
- * Only the owner can act (anyone else gets a 404, so the attempt's existence
- * is not leaked) and an attempt is scored once.
+ * Only the owner can read or score an attempt (anyone else gets a 404, so
+ * the attempt's existence is not leaked) and an attempt is scored once.
  */
 class SelfAssessmentController extends Controller
 {
+    /**
+     * Resume step two: the same rubric, model answer, feedback and
+     * explanation step one returned, for the learner's own attempt that is
+     * still waiting for its points. Reading it changes nothing.
+     */
+    public function show(#[CurrentUser] User $user, int $attempt): JsonResponse
+    {
+        $row = ExerciseAttempt::query()
+            ->whereBelongsTo($user)
+            ->whereKey($attempt)
+            ->with('exercise')
+            ->firstOrFail();
+
+        // Phase 4: $this->authorize('study', $row->exercise->lesson->unit->level);
+
+        abort_unless($row->status === AttemptStatus::AwaitingSelfAssessment, 409, trans('validation.exercise.already_assessed'));
+
+        return response()->json(AttemptPayload::selfAssessment($row, $row->exercise, $user));
+    }
+
     public function store(Request $request, #[CurrentUser] User $user, int $attempt): JsonResponse
     {
         return DB::transaction(function () use ($request, $user, $attempt): JsonResponse {
@@ -46,12 +67,7 @@ class SelfAssessmentController extends Controller
             ])->save();
 
             return response()->json([
-                'attempt' => [
-                    'id' => $row->id,
-                    'status' => $row->status->value,
-                    'score' => $row->score,
-                    'is_correct' => $row->is_correct,
-                ],
+                'attempt' => AttemptPayload::attempt($row),
                 'criteria' => $criteria,
             ]);
         });

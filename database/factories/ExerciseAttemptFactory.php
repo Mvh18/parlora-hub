@@ -53,4 +53,16 @@ class ExerciseAttemptFactory extends Factory
             'is_correct' => null,
         ]);
     }
+
+    /** A written answer the learner has scored at 80. */
+    public function selfAssessed(): static
+    {
+        return $this->state(fn () => [
+            'status' => AttemptStatus::SelfAssessed,
+            'answer' => ['text' => 'Hi Anna, I had a great weekend.'],
+            'score' => 80,
+            'is_correct' => null,
+            'feedback' => ['criteria' => ['task' => 4, 'grammar' => 4]],
+        ]);
+    }
 }
