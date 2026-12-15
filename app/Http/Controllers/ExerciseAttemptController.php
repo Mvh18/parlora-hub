@@ -6,6 +6,7 @@ use App\Data\Exercises\WritingAnswer;
 use App\Data\Exercises\WritingContent;
 use App\Enums\AttemptStatus;
 use App\Enums\ExerciseType;
+use App\Grading\AttemptPayload;
 use App\Grading\ExerciseGrader;
 use App\Grading\GradeResult;
 use App\Models\Exercise;
@@ -158,36 +159,15 @@ class ExerciseAttemptController extends Controller
     /** @return array<string, mixed> */
     private function payload(ExerciseAttempt $attempt, GradeResult $result, Exercise $exercise, User $user): array
     {
-        $payload = [
-            'attempt' => [
-                'id' => $attempt->id,
-                'status' => $attempt->status->value,
-                'score' => $attempt->score,
-                'is_correct' => $attempt->is_correct,
-            ],
-        ];
-
         if ($attempt->status === AttemptStatus::AwaitingSelfAssessment) {
-            $payload += [
-                'rubric' => $result->expected['rubric'],
-                'model_answer' => $result->expected['model_answer'],
-                'feedback' => $attempt->feedback,
-            ];
-        } else {
-            $payload += ['items' => $result->items, 'expected' => $result->expected];
+            return AttemptPayload::selfAssessment($attempt, $exercise, $user);
         }
 
-        $payload['explanation'] = self::explanation($exercise, $user);
-
-        return $payload;
-    }
-
-    /** The explanation in the learner's theory locale, with English as fallback. */
-    private static function explanation(Exercise $exercise, User $user): ?string
-    {
-        $translations = $exercise->getTranslations('explanation');
-        $text = $translations[$user->theory_locale] ?? $translations['en'] ?? null;
-
-        return is_string($text) && $text !== '' ? $text : null;
+        return [
+            'attempt' => AttemptPayload::attempt($attempt),
+            'items' => $result->items,
+            'expected' => $result->expected,
+            'explanation' => AttemptPayload::explanation($exercise, $user),
+        ];
     }
 }

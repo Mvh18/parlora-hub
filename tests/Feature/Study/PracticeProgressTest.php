@@ -5,6 +5,8 @@ use App\Models\ExerciseAttempt;
 use App\Models\Lesson;
 use App\Models\User;
 use App\Study\Accuracy;
+use App\Study\LastResult;
+use App\Study\PracticeCount;
 use App\Study\PracticeProgress;
 use Illuminate\Support\Facades\DB;
 
@@ -327,5 +329,207 @@ describe('lessonAccuracies', function () {
 
         expect($accuracies)->toHaveCount(32)
             ->and(DB::getQueryLog())->toHaveCount(1);
+    });
+});
+
+describe('lessonProgress', function () {
+    test('counts answered over every active exercise of the lesson', function () {
+        $user = User::factory()->create();
+        $lesson = studyLesson();
+        $exercises = collect(range(1, 3))->map(fn () => practiceExercise($lesson));
+        $speaking = practiceExercise($lesson, fn ($factory) => $factory->speaking());
+        practiceExercise($lesson, fn ($factory) => $factory->writing());
+
+        practiceAttempt($user, $exercises[0], correct: true);
+        practiceAttempt($user, $exercises[1], correct: false);
+        ExerciseAttempt::factory()->for($user)->for($speaking)->selfAssessed()->create();
+
+        $count = practice($user)->lessonProgress()[$lesson->id];
+
+        expect($count)->toBeInstanceOf(PracticeCount::class)
+            ->and($count->answered)->toBe(3)
+            ->and($count->total)->toBe(5);
+    });
+
+    test('an auto-graded exercise counts once, however many attempts it has', function () {
+        $user = User::factory()->create();
+        $lesson = studyLesson();
+        $exercise = practiceExercise($lesson);
+
+        practiceAttempt($user, $exercise, correct: false, minutesAgo: 5);
+        practiceAttempt($user, $exercise, correct: true);
+
+        expect(practice($user)->lessonProgress()[$lesson->id]->answered)->toBe(1);
+    });
+
+    test('a pending self-assessment is not answered', function () {
+        $user = User::factory()->create();
+        $lesson = studyLesson();
+        $writing = practiceExercise($lesson, fn ($factory) => $factory->writing());
+
+        ExerciseAttempt::factory()->for($user)->for($writing)->awaitingSelfAssessment()->create();
+
+        $count = practice($user)->lessonProgress()[$lesson->id];
+
+        expect($count->answered)->toBe(0)
+            ->and($count->total)->toBe(1);
+    });
+
+    test('dictations without audio and archived content are excluded', function () {
+        $user = User::factory()->create();
+        $lesson = studyLesson();
+        $archivedLesson = studyLesson('A1', 1, 2);
+
+        practiceExercise($lesson);
+        practiceExercise($lesson, fn ($factory) => $factory->dictation());
+        practiceExercise($lesson, fn ($factory) => $factory->dictation()->withAudio());
+        $archived = practiceExercise($lesson);
+        practiceAttempt($user, $archived, correct: true);
+        $archived->archive();
+        practiceExercise($archivedLesson);
+        $archivedLesson->archive();
+
+        $progress = practice($user)->lessonProgress();
+
+        expect($progress)->toHaveCount(1)
+            ->and($progress[$lesson->id]->total)->toBe(2)
+            ->and($progress[$lesson->id]->answered)->toBe(0);
+    });
+
+    test('a lesson without exercises is present with zero', function () {
+        $lesson = studyLesson();
+
+        $count = practice(User::factory()->create())->lessonProgress()[$lesson->id];
+
+        expect($count->answered)->toBe(0)
+            ->and($count->total)->toBe(0);
+    });
+
+    test('ignores other learners', function () {
+        $user = User::factory()->create();
+        $lesson = studyLesson();
+
+        practiceAttempt(User::factory()->create(), practiceExercise($lesson), correct: true);
+
+        expect(practice($user)->lessonProgress()[$lesson->id]->answered)->toBe(0);
+    });
+
+    test('runs a single query for a course of 32 lessons', function () {
+        $user = User::factory()->create();
+
+        foreach (range(1, 8) as $unit) {
+            foreach (range(1, 4) as $position) {
+                practiceAttempt($user, practiceExercise(studyLesson('A1', $unit, $position)), correct: true);
+            }
+        }
+
+        DB::enableQueryLog();
+        $progress = practice($user)->lessonProgress();
+
+        expect($progress)->toHaveCount(32)
+            ->and(DB::getQueryLog())->toHaveCount(1);
+    });
+});
+
+describe('lastResults', function () {
+    test('returns the last attempt of each exercise, keyed by exercise key', function () {
+        $user = User::factory()->create();
+        $lesson = studyLesson();
+        $first = practiceExercise($lesson);
+        $second = practiceExercise($lesson);
+        practiceExercise($lesson);
+
+        practiceAttempt($user, $first, correct: true, minutesAgo: 10);
+        practiceAttempt($user, $first, correct: false, minutesAgo: 5);
+        practiceAttempt($user, $second, correct: true);
+
+        $results = practice($user)->lastResults($lesson);
+
+        expect($results)->toHaveCount(2)
+            ->and($results[$first->key])->toBeInstanceOf(LastResult::class)
+            ->and($results[$first->key]->toArray())->toBe(['status' => 'graded', 'score' => 0, 'isCorrect' => false])
+            ->and($results[$second->key]->toArray())->toBe(['status' => 'graded', 'score' => 100, 'isCorrect' => true]);
+    });
+
+    test('ties on created_at are broken by id', function () {
+        $user = User::factory()->create();
+        $lesson = studyLesson();
+        $exercise = practiceExercise($lesson);
+
+        practiceAttempt($user, $exercise, correct: true);
+        practiceAttempt($user, $exercise, correct: false);
+
+        expect(practice($user)->lastResults($lesson)[$exercise->key]->isCorrect)->toBeFalse();
+    });
+
+    test('a partial score is kept', function () {
+        $user = User::factory()->create();
+        $lesson = studyLesson();
+        $exercise = practiceExercise($lesson);
+
+        ExerciseAttempt::factory()->for($user)->for($exercise)->create(['score' => 67, 'is_correct' => false]);
+
+        expect(practice($user)->lastResults($lesson)[$exercise->key]->toArray())
+            ->toBe(['status' => 'graded', 'score' => 67, 'isCorrect' => false]);
+    });
+
+    test('a pending self-assessment carries only its attempt id', function () {
+        $user = User::factory()->create();
+        $lesson = studyLesson();
+        $writing = practiceExercise($lesson, fn ($factory) => $factory->writing());
+        $attempt = ExerciseAttempt::factory()->for($user)->for($writing)->awaitingSelfAssessment()->create();
+
+        expect(practice($user)->lastResults($lesson)[$writing->key]->toArray())->toBe([
+            'status' => 'awaiting_self_assessment',
+            'score' => null,
+            'isCorrect' => null,
+            'attemptId' => $attempt->id,
+        ]);
+    });
+
+    test('a self-assessed attempt has no attempt id', function () {
+        $user = User::factory()->create();
+        $lesson = studyLesson();
+        $speaking = practiceExercise($lesson, fn ($factory) => $factory->speaking());
+        ExerciseAttempt::factory()->for($user)->for($speaking)->selfAssessed()->create();
+
+        expect(practice($user)->lastResults($lesson)[$speaking->key]->toArray())
+            ->toBe(['status' => 'self_assessed', 'score' => 80, 'isCorrect' => null]);
+    });
+
+    test('only the learner and the lesson count', function () {
+        $user = User::factory()->create();
+        $lesson = studyLesson();
+        $otherLesson = studyLesson('A1', 1, 2);
+        $exercise = practiceExercise($lesson);
+
+        practiceAttempt(User::factory()->create(), $exercise, correct: true);
+        practiceAttempt($user, practiceExercise($otherLesson), correct: true);
+
+        expect(practice($user)->lastResults($lesson))->toBe([]);
+    });
+
+    test('archived exercises are left out', function () {
+        $user = User::factory()->create();
+        $lesson = studyLesson();
+        $exercise = practiceExercise($lesson);
+
+        practiceAttempt($user, $exercise, correct: true);
+        $exercise->archive();
+
+        expect(practice($user)->lastResults($lesson))->toBe([]);
+    });
+
+    test('runs a single query', function () {
+        $user = User::factory()->create();
+        $lesson = studyLesson();
+        foreach (range(1, 5) as $ignored) {
+            practiceAttempt($user, practiceExercise($lesson), correct: true);
+        }
+
+        DB::enableQueryLog();
+        practice($user)->lastResults($lesson);
+
+        expect(DB::getQueryLog())->toHaveCount(1);
     });
 });
