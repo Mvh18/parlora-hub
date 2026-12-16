@@ -26,6 +26,7 @@ const studying: HomeProps = {
         status: 'in_progress',
         unit: { position: 5, title: 'Free time' },
         level: { code: 'A1' },
+        exercises: { answered: 0, total: 12 },
     },
     currentUnit: { position: 5, title: 'Free time', levelCode: 'A1' },
     levels: [

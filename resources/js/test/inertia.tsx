@@ -60,6 +60,7 @@ export const page = {
                     start: 'Start',
                     resume: 'Continue',
                     action_label: ':action: :title',
+                    exercises: ':answered of :total exercises completed',
                     done: {
                         title: 'You have completed every lesson',
                         body: 'Nothing is left to continue. Revisit any lesson whenever you like.',

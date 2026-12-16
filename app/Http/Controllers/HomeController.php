@@ -6,14 +6,16 @@ use App\Enums\LevelState;
 use App\Models\Lesson;
 use App\Models\User;
 use App\Study\LevelSummary;
+use App\Study\PracticeCount;
+use App\Study\PracticeProgress;
 use App\Study\StudyProgress;
 use Illuminate\Container\Attributes\CurrentUser;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Home: the greeting plus the study widgets. Every figure comes from
- * StudyProgress; this class only shapes props.
+ * Home: the greeting plus the study widgets. Figures come from
+ * StudyProgress and PracticeProgress; this class only shapes props.
  */
 class HomeController extends Controller
 {
@@ -38,6 +40,7 @@ class HomeController extends Controller
                 'status' => $progress->statusOf($continue)->value ?? 'not_started',
                 'unit' => ['position' => $continue->unit->position, 'title' => $continue->unit->title],
                 'level' => ['code' => $continue->unit->level->code->value],
+                'exercises' => ((new PracticeProgress($user))->lessonProgress()[$continue->id] ?? new PracticeCount(0, 0))->toArray(),
             ],
             'currentUnit' => $continue === null ? null : $this->currentUnit($continue),
             'levels' => $hasLessons
