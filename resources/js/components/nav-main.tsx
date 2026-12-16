@@ -7,7 +7,6 @@ import {
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useTrans } from '@/hooks/use-trans';
-import { toUrl } from '@/lib/utils';
 import type { NavItem } from '@/types';
 
 export function NavMain({ items }: { items: NavItem[] }) {
@@ -15,9 +14,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
     const { t } = useTrans();
 
     const isCurrent = (item: NavItem): boolean =>
-        isCurrentUrl(item.href) ||
-        (item.matchNested === true &&
-            currentUrl.startsWith(`${toUrl(item.href)}/`));
+        item.match ? item.match(currentUrl) : isCurrentUrl(item.href);
 
     return (
         <nav aria-label={t('nav.main')}>

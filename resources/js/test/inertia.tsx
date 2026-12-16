@@ -35,6 +35,7 @@ export const page = {
                 toggle_sidebar: 'Toggle sidebar',
                 home: 'Home',
                 lessons: 'Lessons',
+                practice: 'Practice',
                 settings: 'Settings',
                 log_out: 'Log out',
             },

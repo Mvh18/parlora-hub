@@ -40,20 +40,23 @@ describe('AppSidebar', () => {
         ).toHaveAttribute('aria-haspopup', 'menu');
     });
 
-    it('lists Home then Lessons, with Home marked as the current page', () => {
+    it('lists Home, Lessons and Practice, with Home marked as the current page', () => {
         renderShell();
 
         const links = within(
             screen.getByRole('navigation', { name: 'Main' }),
         ).getAllByRole('link');
 
-        expect(links).toHaveLength(2);
+        expect(links).toHaveLength(3);
         expect(links[0]).toHaveAccessibleName('Home');
         expect(links[0]).toHaveAttribute('href', '/home');
         expect(links[0]).toHaveAttribute('aria-current', 'page');
         expect(links[1]).toHaveAccessibleName('Lessons');
         expect(links[1]).toHaveAttribute('href', '/lessons');
         expect(links[1]).not.toHaveAttribute('aria-current');
+        expect(links[2]).toHaveAccessibleName('Practice');
+        expect(links[2]).toHaveAttribute('href', '/practice');
+        expect(links[2]).not.toHaveAttribute('aria-current');
     });
 
     it('does not mark any section as current on other pages', () => {
@@ -64,6 +67,41 @@ describe('AppSidebar', () => {
         expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute(
             'aria-current',
         );
+        expect(
+            screen.getByRole('link', { name: 'Lessons' }),
+        ).not.toHaveAttribute('aria-current');
+        expect(
+            screen.getByRole('link', { name: 'Practice' }),
+        ).not.toHaveAttribute('aria-current');
+    });
+
+    it.each(['/practice', '/lessons/a1.u01.l01/practice'])(
+        'marks Practice, and not Lessons, as current on %s',
+        (url) => {
+            page.url = url;
+
+            renderShell();
+
+            expect(
+                screen.getByRole('link', { name: 'Practice' }),
+            ).toHaveAttribute('aria-current', 'page');
+            expect(
+                screen.getByRole('link', { name: 'Lessons' }),
+            ).not.toHaveAttribute('aria-current');
+            expect(
+                screen.getByRole('link', { name: 'Home' }),
+            ).not.toHaveAttribute('aria-current');
+        },
+    );
+
+    it('does not mark Practice as current on a deeper lesson path', () => {
+        page.url = '/lessons/a1.u01.l01/practice/extra';
+
+        renderShell();
+
+        expect(
+            screen.getByRole('link', { name: 'Practice' }),
+        ).not.toHaveAttribute('aria-current');
         expect(
             screen.getByRole('link', { name: 'Lessons' }),
         ).not.toHaveAttribute('aria-current');
@@ -101,6 +139,7 @@ describe('AppSidebar', () => {
         const targets = [
             screen.getByRole('link', { name: 'Home' }),
             screen.getByRole('link', { name: 'Lessons' }),
+            screen.getByRole('link', { name: 'Practice' }),
             screen.getByRole('button', { name: /Alex Doe/ }),
             screen.getByRole('button', { name: 'Toggle sidebar' }),
         ];
