@@ -7,6 +7,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LessonController;
 use App\Http\Controllers\LessonProgressController;
 use App\Http\Controllers\PassageAudioController;
+use App\Http\Controllers\PracticeController;
 use App\Http\Controllers\SelfAssessmentController;
 use App\Models\Exercise;
 use App\Models\Lesson;
@@ -41,6 +42,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('lessons/{lesson:key}', [LessonController::class, 'show'])->name('lessons.show');
     Route::post('lessons/{lesson:key}/complete', [LessonProgressController::class, 'store'])->name('lessons.complete');
     Route::delete('lessons/{lesson:key}/complete', [LessonProgressController::class, 'destroy'])->name('lessons.uncomplete');
+    Route::get('practice', [PracticeController::class, 'index'])->name('practice.index');
     Route::get('passages/{passage:key}/audio', PassageAudioController::class)->name('passages.audio');
 
     Route::post('exercises/{exercise}/attempts', [ExerciseAttemptController::class, 'store'])

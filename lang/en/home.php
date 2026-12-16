@@ -34,6 +34,8 @@ return [
         'resume' => 'Continue',
         // The button's accessible name: :action is Start or Continue, :title the lesson.
         'action_label' => ':action: :title',
+        // :answered and :total count the lesson's exercises.
+        'exercises' => ':answered of :total exercises completed',
         'done' => [
             'title' => 'You have completed every lesson',
             'body' => 'Nothing is left to continue. Revisit any lesson whenever you like.',

@@ -1,4 +1,5 @@
 import type { LessonStatus, LessonType } from './lessons';
+import type { ExerciseCount } from './practice';
 
 /** The lesson Home offers under "Continue where you left off". */
 export type ContinueLesson = {
@@ -9,6 +10,7 @@ export type ContinueLesson = {
     status: Exclude<LessonStatus, 'completed'>;
     unit: { position: number; title: string };
     level: { code: string };
+    exercises: ExerciseCount;
 };
 
 /** Where the learner is, for the subtitle under the greeting. */

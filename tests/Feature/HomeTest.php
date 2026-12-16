@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\CefrLevel;
+use App\Models\Exercise;
+use App\Models\ExerciseAttempt;
 use App\Models\Level;
 use App\Models\User;
 use App\Study\StudyProgress;
@@ -97,7 +99,8 @@ test('a new learner starts the first lesson and sees the level path', function (
                 ->has('type')
                 ->where('unit.position', 1)
                 ->has('unit.title')
-                ->where('level.code', 'A1'))
+                ->where('level.code', 'A1')
+                ->where('exercises', ['answered' => 0, 'total' => 0]))
             ->where('currentUnit.position', 1)
             ->where('currentUnit.levelCode', 'A1')
             ->has('currentUnit.title')
@@ -174,4 +177,33 @@ test('home never sends solutions or transcripts', function () {
 
     expect($json)->not->toContain('solution')
         ->and($json)->not->toContain('transcript');
+});
+
+/*
+ * The Continue card also says how many of the lesson's exercises are
+ * answered: auto-graded ones with any attempt plus scored writing and
+ * speaking.
+ */
+
+test('the continue lesson carries its exercise count', function () {
+    $user = User::factory()->create();
+    $lesson = studyLesson();
+    $graded = Exercise::factory()->for($lesson)->count(3)->create();
+    Exercise::factory()->for($lesson)->count(7)->create();
+    $speaking = Exercise::factory()->for($lesson)->speaking()->create();
+    $writing = Exercise::factory()->for($lesson)->writing()->create();
+
+    $graded->each(fn (Exercise $exercise) => ExerciseAttempt::factory()->for($user)->for($exercise)->create());
+    ExerciseAttempt::factory()->for($user)->for($speaking)->selfAssessed()->create();
+    ExerciseAttempt::factory()->for($user)->for($writing)->awaitingSelfAssessment()->create();
+
+    expect(homeProps($user)['continueLesson']['exercises'])->toBe(['answered' => 4, 'total' => 12]);
+});
+
+test('a learner without attempts has answered nothing', function () {
+    $lesson = studyLesson();
+    Exercise::factory()->for($lesson)->count(12)->create();
+
+    expect(homeProps(User::factory()->create())['continueLesson']['exercises'])
+        ->toBe(['answered' => 0, 'total' => 12]);
 });

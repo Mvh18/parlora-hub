@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { ExerciseProgress } from '@/components/exercise-progress';
 import { Button } from '@/components/ui/button';
 import { useTrans } from '@/hooks/use-trans';
 import { index, show } from '@/routes/lessons';
@@ -7,6 +8,7 @@ import type { ContinueLesson } from '@/types';
 /**
  * "Continue where you left off": the lesson to study next, or a note that
  * every lesson is done. Start for a lesson never opened, Continue otherwise.
+ * The count of answered exercises shows once the lesson has any.
  */
 export function ContinueCard({ lesson }: { lesson: ContinueLesson | null }) {
     const { t } = useTrans();
@@ -67,6 +69,12 @@ export function ContinueCard({ lesson }: { lesson: ContinueLesson | null }) {
                     })}
                 </p>
             </div>
+            {lesson.exercises.total > 0 && (
+                <ExerciseProgress
+                    count={lesson.exercises}
+                    label="home.continue.exercises"
+                />
+            )}
             <Button asChild size="lg" className="self-start">
                 <Link
                     href={show(lesson.key)}

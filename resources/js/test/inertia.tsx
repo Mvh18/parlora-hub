@@ -35,6 +35,7 @@ export const page = {
                 toggle_sidebar: 'Toggle sidebar',
                 home: 'Home',
                 lessons: 'Lessons',
+                practice: 'Practice',
                 settings: 'Settings',
                 log_out: 'Log out',
             },
@@ -59,6 +60,7 @@ export const page = {
                     start: 'Start',
                     resume: 'Continue',
                     action_label: ':action: :title',
+                    exercises: ':answered of :total exercises completed',
                     done: {
                         title: 'You have completed every lesson',
                         body: 'Nothing is left to continue. Revisit any lesson whenever you like.',
@@ -142,6 +144,37 @@ export const page = {
                 empty: {
                     title: 'Your lessons are on their way',
                     body: 'No lessons have been published yet.',
+                },
+            },
+            practice: {
+                head: 'Practice',
+                title: 'Practice',
+                subtitle:
+                    'Answer the exercises of each lesson. Your last try on each one counts.',
+                empty: {
+                    title: 'Practice is on its way',
+                    body: 'Exercises appear here once lessons are imported. Come back soon.',
+                },
+                continue: {
+                    eyebrow: 'Continue where you left off',
+                    where: 'Unit :position of :level · :type',
+                    action: 'Continue practice',
+                    action_label: 'Continue practice: :title',
+                },
+                exercises_completed: ':answered of :total exercises completed',
+                completed: ':answered of :total completed',
+                right: ':percentage% right',
+                no_exercises: 'No exercises yet',
+                level: {
+                    title: ':code · :title',
+                    accuracy: ':code practice accuracy: :percentage%',
+                },
+                unit: 'Unit :position',
+                action: {
+                    start: 'Start',
+                    continue: 'Continue',
+                    again: 'Practice again',
+                    label: ':action: :title',
                 },
             },
         },

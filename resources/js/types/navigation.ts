@@ -13,6 +13,9 @@ export type NavItem = {
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon | null;
     isActive?: boolean;
-    /** Also current on pages below `href` (`/lessons/a1.u01.l01` for `/lessons`). */
-    matchNested?: boolean;
+    /**
+     * Decides whether the item is current from the URL path. Without it,
+     * only `href` itself is current.
+     */
+    match?: (path: string) => boolean;
 };

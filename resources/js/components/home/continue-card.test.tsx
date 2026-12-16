@@ -13,6 +13,7 @@ function lesson(overrides: Partial<ContinueLesson> = {}): ContinueLesson {
         status: 'in_progress',
         unit: { position: 5, title: 'Free time' },
         level: { code: 'A1' },
+        exercises: { answered: 4, total: 12 },
         ...overrides,
     };
 }
@@ -41,6 +42,39 @@ describe('ContinueCard', () => {
             screen.getByRole('link', { name: 'Start: Past simple' }),
         ).toHaveTextContent('Start');
         expect(screen.queryByText('Continue')).toBeNull();
+    });
+
+    it('shows how many of the lesson exercises are completed', () => {
+        render(<ContinueCard lesson={lesson()} />);
+
+        const bar = screen.getByRole('progressbar', {
+            name: '4 of 12 exercises completed',
+        });
+
+        expect(bar).toHaveAttribute('aria-valuenow', '4');
+        expect(bar).toHaveAttribute('aria-valuemax', '12');
+    });
+
+    it('shows 0 of 12 before any answer', () => {
+        render(
+            <ContinueCard
+                lesson={lesson({ exercises: { answered: 0, total: 12 } })}
+            />,
+        );
+
+        expect(
+            screen.getByText('0 of 12 exercises completed'),
+        ).toBeInTheDocument();
+    });
+
+    it('hides the count for a lesson without exercises', () => {
+        render(
+            <ContinueCard
+                lesson={lesson({ exercises: { answered: 0, total: 0 } })}
+            />,
+        );
+
+        expect(screen.queryByRole('progressbar')).toBeNull();
     });
 
     it('says everything is done and links to the lessons', () => {

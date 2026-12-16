@@ -11,6 +11,7 @@ return [
 
     'home' => 'Home',
     'lessons' => 'Lessons',
+    'practice' => 'Practice',
     'settings' => 'Settings',
     'log_out' => 'Log out',
 
