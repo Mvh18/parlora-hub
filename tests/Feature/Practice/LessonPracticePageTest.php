@@ -201,3 +201,24 @@ test('the page never reveals a solution, with attempts on some exercises', funct
     expect($response)->toRevealNoSolutionOf(...$exercises->all())
         ->and($response->getContent())->not->toContain('Hello, my name is Anna.');
 });
+
+test('answering every exercise does not complete or start the lesson', function () {
+    $user = User::factory()->create();
+    $lesson = studyLesson();
+    $exercises = collect([1, 2])->map(fn (int $position) => Exercise::factory()->for($lesson)->multipleChoice()->create([
+        'key' => "a1.u01.l01.e0{$position}",
+        'position' => $position,
+    ]));
+
+    foreach ($exercises as $exercise) {
+        $this->actingAs($user)
+            ->postJson(route('exercises.attempts.store', $exercise->key), ['selected' => ['b']])
+            ->assertCreated();
+    }
+
+    $props = lessonPracticeProps($user);
+
+    expect($props['results'])->toHaveCount(2)
+        ->and($props['lesson']['status'])->toBe('not_started')
+        ->and((new StudyProgress($user))->statusOf($lesson->refresh()))->toBeNull();
+});
