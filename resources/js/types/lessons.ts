@@ -1,3 +1,5 @@
+import type { ExerciseCount } from './practice';
+
 export type LessonType =
     | 'grammar'
     | 'vocabulary'
@@ -101,4 +103,6 @@ export type LessonShowProps = {
     theoryLocale: TheoryLocale;
     previous: LessonLink | null;
     next: LessonLink | null;
+    /** The lesson's exercises answered of total; counts only, never an exercise. */
+    practice: ExerciseCount;
 };

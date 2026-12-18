@@ -1,0 +1,81 @@
+import type { ComponentType } from 'react';
+import { DictationAnswer } from '@/components/exercises/dictation';
+import { FillGapAnswer, gapIds } from '@/components/exercises/fill-gap';
+import { MultipleChoiceAnswer } from '@/components/exercises/multiple-choice';
+import { TransformationAnswer } from '@/components/exercises/transformation';
+import type {
+    ExerciseAnswerMap,
+    ExerciseContentMap,
+    ExerciseType,
+    GradedResult,
+    LearnerExercise,
+} from '@/types';
+
+/** What the player hands every answer component. */
+export type AnswerProps<T extends ExerciseType> = {
+    exercise: Extract<LearnerExercise, { type: T }>;
+    value: ExerciseAnswerMap[T];
+    onChange: (value: ExerciseAnswerMap[T]) => void;
+    /** Set once the answer is graded: the component turns read-only and marks it. */
+    result: GradedResult | null;
+    /** The id of the visible prompt, to label the answer group. */
+    labelledBy: string;
+    /** The dictation's audio URL; null for every other type. */
+    audioUrl: string | null;
+};
+
+export type AnswerDefinition<T extends ExerciseType> = {
+    Component: ComponentType<AnswerProps<T>>;
+    empty: (content: ExerciseContentMap[T]) => ExerciseAnswerMap[T];
+    /** Check stays disabled until this holds. */
+    isComplete: (
+        content: ExerciseContentMap[T],
+        value: ExerciseAnswerMap[T],
+    ) => boolean;
+};
+
+const filled = (text: string) => text.trim() !== '';
+
+/**
+ * The answer components that exist. A type missing here shows the "coming
+ * soon" state with Skip until its own group adds it.
+ */
+export const answerTypes: { [T in ExerciseType]?: AnswerDefinition<T> } = {
+    multiple_choice: {
+        Component: MultipleChoiceAnswer,
+        empty: () => ({ selected: [] }),
+        isComplete: (_content, value) => value.selected.length > 0,
+    },
+    fill_gap: {
+        Component: FillGapAnswer,
+        empty: (content) => ({
+            answers: Object.fromEntries(
+                gapIds(content.text).map((id) => [id, '']),
+            ),
+        }),
+        isComplete: (content, value) =>
+            gapIds(content.text).every((id) => filled(value.answers[id] ?? '')),
+    },
+    transformation: {
+        Component: TransformationAnswer,
+        empty: () => ({ text: '' }),
+        isComplete: (_content, value) => filled(value.text),
+    },
+    dictation: {
+        Component: DictationAnswer,
+        empty: () => ({ text: '' }),
+        isComplete: (_content, value) => filled(value.text),
+    },
+};
+
+/** The definition for an exercise's type, typed to that exercise. */
+export function answerTypeOf<T extends ExerciseType>(
+    exercise: Extract<LearnerExercise, { type: T }>,
+): AnswerDefinition<T> | undefined {
+    return answerTypes[exercise.type as T] as AnswerDefinition<T> | undefined;
+}
+
+/** Whitespace-separated words, as the server counts them. */
+export function wordCount(text: string): number {
+    return text.trim() === '' ? 0 : text.trim().split(/\s+/u).length;
+}

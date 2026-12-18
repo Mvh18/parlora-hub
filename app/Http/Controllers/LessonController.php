@@ -11,6 +11,8 @@ use App\Models\User;
 use App\Models\VocabularyItem;
 use App\Study\LessonPassages;
 use App\Study\LevelSummary;
+use App\Study\PracticeCount;
+use App\Study\PracticeProgress;
 use App\Study\StudyProgress;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -115,6 +117,8 @@ class LessonController extends Controller
             'theoryLocale' => $user->theory_locale,
             'previous' => $this->link($neighbours['previous']),
             'next' => $this->link($neighbours['next']),
+            // Counts only: the lesson page never carries an exercise.
+            'practice' => ((new PracticeProgress($user))->lessonProgress()[$lesson->id] ?? new PracticeCount(0, 0))->toArray(),
         ]);
     }
 

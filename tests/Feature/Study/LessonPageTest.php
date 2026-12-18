@@ -2,6 +2,8 @@
 
 use App\Enums\LessonStatus;
 use App\Enums\VocabularyKind;
+use App\Models\Exercise;
+use App\Models\ExerciseAttempt;
 use App\Models\LessonProgress;
 use App\Models\User;
 use App\Models\VocabularyItem;
@@ -203,4 +205,29 @@ test('a lesson without vocabulary sends an empty list', function () {
     $this->actingAs(User::factory()->create())
         ->get(route('lessons.show', 'a1.u01.l01'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('lesson.vocabulary', []));
+});
+
+test('the page counts the lesson exercises answered and carries no exercise', function () {
+    $user = User::factory()->create();
+    $lesson = studyLesson();
+    $answered = Exercise::factory()->for($lesson)->multipleChoice()->create(['position' => 1]);
+    Exercise::factory()->for($lesson)->fillGap()->create(['position' => 2]);
+    ExerciseAttempt::factory()->for($user)->for($answered)->create();
+
+    $this->actingAs($user)
+        ->get(route('lessons.show', 'a1.u01.l01'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('practice', ['answered' => 1, 'total' => 2])
+            ->missing('exercises')
+            ->missing('lesson.exercises'));
+});
+
+test('a lesson without exercises counts none', function () {
+    studyLesson();
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('lessons.show', 'a1.u01.l01'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('practice', ['answered' => 0, 'total' => 0]));
 });

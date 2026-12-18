@@ -4,7 +4,7 @@ import { ExerciseProgress } from '@/components/exercise-progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTrans } from '@/hooks/use-trans';
-import { show } from '@/routes/lessons';
+import { practice } from '@/routes/lessons';
 import type {
     PracticeContinueLesson,
     PracticeIndexProps,
@@ -17,7 +17,7 @@ import type {
  * The Practice section: what to practise next, then every level with
  * lessons, unit by unit, with how many exercises each lesson has answered.
  *
- * Lesson links open the lesson page until the exercise player ships.
+ * Lesson actions open the lesson's exercise player.
  */
 export default function PracticeIndex({
     continueLesson,
@@ -96,7 +96,7 @@ function ContinuePractice({ lesson }: { lesson: PracticeContinueLesson }) {
             <ExerciseProgress count={lesson.exercises} />
             <Button asChild size="lg" className="self-start">
                 <Link
-                    href={show(lesson.key)}
+                    href={practice(lesson.key)}
                     aria-label={t('practice.continue.action_label', {
                         title: lesson.title,
                     })}
@@ -210,7 +210,7 @@ function LessonCard({ lesson }: { lesson: PracticeLesson }) {
                         className="self-start"
                     >
                         <Link
-                            href={show(lesson.key)}
+                            href={practice(lesson.key)}
                             aria-label={t('practice.action.label', {
                                 action: t(`practice.action.${lesson.action}`),
                                 title: lesson.title,
