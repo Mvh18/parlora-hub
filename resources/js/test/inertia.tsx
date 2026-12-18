@@ -115,6 +115,10 @@ export const page = {
                     complete: 'Mark as complete',
                     undo: 'Undo',
                     completed: 'You completed this lesson.',
+                    practice: {
+                        action: 'Practice',
+                        completed: ':answered of :total exercises completed',
+                    },
                     navigation: 'Lesson navigation',
                     previous: 'Previous',
                     next: 'Next',

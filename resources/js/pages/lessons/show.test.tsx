@@ -31,6 +31,7 @@ function props(overrides: Partial<LessonShowProps> = {}): LessonShowProps {
         theoryLocale: 'en',
         previous: { key: 'a1.u01.l01', title: 'Greetings' },
         next: { key: 'a1.u01.l03', title: 'Numbers' },
+        practice: { answered: 1, total: 3 },
         ...overrides,
     };
 }
@@ -248,5 +249,27 @@ describe('LessonShow', () => {
         expect(screen.queryByText('a greeting')).toBeNull();
         // No Spanish meaning: English stays.
         expect(screen.getByText('stop sleeping')).toBeInTheDocument();
+    });
+});
+
+describe('the Practice action', () => {
+    it('links to the lesson exercises with the answered count', () => {
+        render(<LessonShow {...props()} />);
+
+        expect(screen.getByRole('link', { name: 'Practice' })).toHaveAttribute(
+            'href',
+            '/lessons/a1.u01.l02/practice',
+        );
+        expect(
+            screen.getByText('1 of 3 exercises completed'),
+        ).toBeInTheDocument();
+    });
+
+    it('is hidden when the lesson has no exercises', () => {
+        render(
+            <LessonShow {...props({ practice: { answered: 0, total: 0 } })} />,
+        );
+
+        expect(screen.queryByRole('link', { name: 'Practice' })).toBeNull();
     });
 });

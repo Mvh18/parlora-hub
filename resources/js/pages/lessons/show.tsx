@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, CircleCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CircleCheck, Dumbbell } from 'lucide-react';
 import { useState } from 'react';
 import { LessonPassages } from '@/components/lesson-passages';
 import { Markdown } from '@/components/markdown';
@@ -12,6 +12,7 @@ import { useTrans } from '@/hooks/use-trans';
 import {
     complete,
     index as lessonsIndex,
+    practice as lessonPractice,
     show,
     uncomplete,
 } from '@/routes/lessons';
@@ -19,6 +20,7 @@ import { update as updateTheoryLocale } from '@/routes/theory-locale';
 import type {
     LessonDetail,
     LessonLink,
+    ExerciseCount,
     LessonShowProps,
     TheoryLocale,
 } from '@/types';
@@ -28,6 +30,7 @@ export default function LessonShow({
     theoryLocale,
     previous,
     next,
+    practice,
 }: LessonShowProps) {
     const { t } = useTrans();
     const [locale, setLocale] = useState<TheoryLocale>(theoryLocale);
@@ -137,6 +140,8 @@ export default function LessonShow({
                 )}
 
                 <LessonPassages passages={lesson.passages} />
+
+                <PracticeAction lessonKey={lesson.key} count={practice} />
 
                 <CompletionBar lesson={lesson} />
 
@@ -274,5 +279,37 @@ function LessonNavigation({
                 </Link>
             )}
         </nav>
+    );
+}
+
+/** The way into the lesson's exercises; absent while it has none. */
+function PracticeAction({
+    lessonKey,
+    count,
+}: {
+    lessonKey: string;
+    count: ExerciseCount;
+}) {
+    const { t } = useTrans();
+
+    if (count.total === 0) {
+        return null;
+    }
+
+    return (
+        <div className="flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface p-4">
+            <Button asChild size="lg">
+                <Link href={lessonPractice(lessonKey)}>
+                    <Dumbbell aria-hidden="true" />
+                    {t('lessons.show.practice.action')}
+                </Link>
+            </Button>
+            <p className="text-body-sm text-ink-secondary">
+                {t('lessons.show.practice.completed', {
+                    answered: count.answered,
+                    total: count.total,
+                })}
+            </p>
+        </div>
     );
 }
