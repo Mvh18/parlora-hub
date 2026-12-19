@@ -10,8 +10,8 @@ import {
     graded,
     multipleChoice,
     practiceProps,
-    reorder,
     transformation,
+    writing,
 } from '@/test/exercises';
 
 vi.mock('@inertiajs/react', () => import('@/test/inertia'));
@@ -261,7 +261,7 @@ describe('answering', () => {
 
     it('shows the coming-soon state with Skip for a type without its component', () => {
         render(
-            <ExercisePlayer {...practiceProps({ exercises: [reorder()] })} />,
+            <ExercisePlayer {...practiceProps({ exercises: [writing()] })} />,
         );
 
         expect(
