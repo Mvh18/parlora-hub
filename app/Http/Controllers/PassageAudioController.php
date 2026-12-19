@@ -30,7 +30,7 @@ class PassageAudioController extends Controller
         abort_if($passage->isArchived(), 404);
 
         if (! $this->usedInUnlockedLevel($passage, $access->unlockedLevelIds($user))) {
-            throw new AuthorizationException;
+            throw new AuthorizationException(trans('levels.locked'));
         }
 
         $path = $passage->audio_path;
