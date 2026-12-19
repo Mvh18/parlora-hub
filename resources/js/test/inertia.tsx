@@ -238,6 +238,12 @@ export const page = {
                         line: 'Your answer: :answer',
                         empty_line: 'Your answer is empty',
                     },
+                    matching: {
+                        hint: 'Tap a phrase, then tap its match. Tap a paired item to undo the pair.',
+                        left: 'Phrases',
+                        right: 'Matches',
+                        paired: ':text, pair :number',
+                    },
                     dictation: {
                         play: 'Play the audio',
                         plays_left: ':count play left|:count plays left',

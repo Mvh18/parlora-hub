@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { DictationAnswer } from '@/components/exercises/dictation';
 import { FillGapAnswer, gapIds } from '@/components/exercises/fill-gap';
 import { MultipleChoiceAnswer } from '@/components/exercises/multiple-choice';
+import { MatchingAnswer } from '@/components/exercises/matching';
 import { ReorderAnswer } from '@/components/exercises/reorder';
 import { TransformationAnswer } from '@/components/exercises/transformation';
 import type {
@@ -62,6 +63,14 @@ export const answerTypes: { [T in ExerciseType]?: AnswerDefinition<T> } = {
         empty: () => ({ order: [] }),
         isComplete: (content, value) =>
             value.order.length === content.tokens.length,
+    },
+    matching: {
+        Component: MatchingAnswer,
+        empty: () => ({ pairs: [] }),
+        isComplete: (content, value) =>
+            content.left.every((item) =>
+                value.pairs.some(([left]) => left === item.id),
+            ),
     },
     transformation: {
         Component: TransformationAnswer,

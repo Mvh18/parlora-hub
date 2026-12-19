@@ -99,6 +99,30 @@ export function reorder(overrides: Partial<Of<'reorder'>> = {}): Of<'reorder'> {
     };
 }
 
+export function matching(
+    overrides: Partial<Of<'matching'>> = {},
+): Of<'matching'> {
+    return {
+        ...base,
+        key: 'a1.u01.l01.e06',
+        type: 'matching',
+        prompt: 'Match each phrase with its short form.',
+        content: {
+            left: [
+                { id: 'l1', text: 'I am' },
+                { id: 'l2', text: 'You are' },
+            ],
+            right: [
+                { id: 'r2', text: "You're" },
+                { id: 'r1', text: "I'm" },
+                { id: 'r3', text: "He's" },
+            ],
+        },
+        position: 6,
+        ...overrides,
+    };
+}
+
 /** A type whose component a later group adds: it still shows the placeholder. */
 export function writing(overrides: Partial<Of<'writing'>> = {}): Of<'writing'> {
     return {
