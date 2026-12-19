@@ -99,6 +99,25 @@ export function reorder(overrides: Partial<Of<'reorder'>> = {}): Of<'reorder'> {
     };
 }
 
+/** A type whose component a later group adds: it still shows the placeholder. */
+export function writing(overrides: Partial<Of<'writing'>> = {}): Of<'writing'> {
+    return {
+        ...base,
+        skill: 'writing',
+        key: 'a1.u01.l01.e07',
+        type: 'writing',
+        prompt: 'Introduce yourself.',
+        content: {
+            task: 'Write three sentences about you.',
+            min_words: 10,
+            max_words: 40,
+            rubric: [],
+        },
+        position: 7,
+        ...overrides,
+    };
+}
+
 /** A graded response for an exercise. */
 export function graded(
     score: number,

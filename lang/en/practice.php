@@ -107,6 +107,19 @@ return [
         'rewrite' => 'Your sentence',
         // :count words typed, :max allowed.
         'words' => ':count of :max words',
+        'reorder' => [
+            'hint' => 'Tap the words in the right order. Tap a placed word to return it.',
+            'answer' => 'Your answer',
+            'bank' => 'Words to place',
+            'placeholder' => 'Your answer appears here.',
+            // :word is the token that was tapped.
+            'return' => 'Return :word',
+            'placed' => 'Placed :word.',
+            'returned' => 'Returned :word.',
+            // :answer is the words placed so far, in order.
+            'line' => 'Your answer: :answer',
+            'empty_line' => 'Your answer is empty',
+        ],
         'dictation' => [
             'play' => 'Play the audio',
             'plays_left' => ':count play left|:count plays left',
