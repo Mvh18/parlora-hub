@@ -77,16 +77,16 @@ class LessonController extends Controller
     }
 
     /**
-     * One lesson. Every level with content is open on purpose: Phase 4 adds
-     * the level unlock rule, and that check goes where marked below.
+     * One lesson of a level the learner has unlocked: 403 otherwise, before
+     * the visit is recorded.
      *
      * The props are an explicit list: no exercises, solutions or transcripts.
      */
     public function show(#[CurrentUser] User $user, Lesson $lesson): Response
     {
-        // Phase 4: $this->authorize('view', $lesson->unit->level);
-
         $lesson->load('unit.level');
+        $this->authorize('study', $lesson->unit->level);
+
         $progress = new StudyProgress($user);
         $progress->recordView($lesson);
         $neighbours = $progress->neighbours($lesson);

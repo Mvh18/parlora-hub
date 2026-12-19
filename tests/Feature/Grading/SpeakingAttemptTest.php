@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\AttemptStatus;
+use App\Enums\CefrLevel;
 use App\Models\Exercise;
 use App\Models\ExerciseAttempt;
+use App\Models\Level;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -15,6 +17,10 @@ use Tests\Support\AudioFiles;
 
 beforeEach(function () {
     Storage::fake('learner-audio');
+
+    // A1 exists before any learner registers, so every learner gets it as
+    // their `initial` level (spec level-access).
+    Level::factory()->code(CefrLevel::A1)->create();
 });
 
 function speakingExercise(): Exercise
