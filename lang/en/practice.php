@@ -48,4 +48,120 @@ return [
         'label' => ':action: :title',
     ],
 
+    // The exercise player: /lessons/{key}/practice.
+    'player' => [
+        // :title is the lesson.
+        'head' => 'Practice: :title',
+        'back' => 'All practice',
+        // :code is the CEFR code, :position the unit number, :title the unit.
+        'where' => ':code · Unit :position · :title',
+        'progress' => 'Exercises',
+        // :number is the exercise's place in the lesson, :state its last result.
+        'segment' => 'Exercise :number: :state',
+        'state' => [
+            'correct' => 'right',
+            // :score is a percentage.
+            'partial' => 'partly right, :score%',
+            'wrong' => 'wrong',
+            'self_assessed' => 'self-assessed, :score%',
+            'pending' => 'score pending',
+            'unanswered' => 'not answered',
+        ],
+        // :number of :total exercises in the lesson.
+        'counter' => 'Exercise :number of :total',
+        'last_try' => 'Last try: :score%',
+        'self_assessed' => 'Self-assessed: :score%',
+        'pending' => 'Score pending',
+        'check' => 'Check',
+        'skip' => 'Skip',
+        'try_again' => 'Try again',
+        'continue' => 'Continue',
+        'summary' => 'See summary',
+        'unavailable' => [
+            'title' => 'This kind of exercise is coming soon',
+            'body' => 'You can skip it for now and come back later.',
+        ],
+    ],
+
+    'feedback' => [
+        'correct' => 'Correct!',
+        'partial' => 'Almost there',
+        'wrong' => 'Not quite',
+        // :right items right of :total, :percentage the score.
+        'score' => ':right of :total · :percentage%',
+        'expected' => 'Expected answer',
+        'explanation' => 'Why',
+        'right' => 'Right',
+        'wrong_item' => 'Wrong',
+        // :value is the expected text of a gap, option or word.
+        'expected_item' => 'Expected: :value',
+    ],
+
+    'answer' => [
+        'choose_one' => 'Choose one answer.',
+        'choose_many' => 'Choose every right answer.',
+        // :number of :total gaps in the sentence.
+        'gap' => 'Gap :number of :total',
+        'keyword' => 'Use the word',
+        'source' => 'Original sentence',
+        'rewrite' => 'Your sentence',
+        // :count words typed, :max allowed.
+        'words' => ':count of :max words',
+        'dictation' => [
+            'play' => 'Play the audio',
+            'plays_left' => ':count play left|:count plays left',
+            'no_plays' => 'No plays left',
+            'input' => 'What you hear',
+            'no_audio' => "Audio isn't available yet",
+            'no_audio_body' => 'Skip this dictation for now: it does not count until its audio arrives.',
+            'heard' => 'Word by word',
+        ],
+    ],
+
+    'passage' => [
+        // :title is the passage.
+        'reading' => 'Reading: :title',
+        'listening' => 'Listening: :title',
+        'player' => 'Audio: :title',
+        'audio_coming_soon' => 'Audio coming soon',
+    ],
+
+    'error' => [
+        'locked' => [
+            'title' => 'This level is locked',
+            'body' => "Pass the previous level's exam to practise this lesson.",
+            'link' => 'Back to Practice',
+        ],
+        // :seconds is the wait the server asked for.
+        'rate_limited' => "You're answering very fast. Try again in :seconds seconds.",
+        'rate_limited_now' => "You're answering very fast. Wait a moment and try again.",
+        'network' => "We couldn't check your answer. Check your connection and try again.",
+        'retry' => 'Retry',
+        'conflict' => 'This answer was already scored.',
+        'not_found' => 'This exercise is no longer available. Skip it to go on.',
+        'invalid' => 'Your answer could not be checked.',
+    ],
+
+    'summary' => [
+        'title' => 'Lesson summary',
+        'accuracy' => 'Lesson accuracy',
+        // :percentage is the share right on the last try.
+        'percentage' => ':percentage%',
+        'no_accuracy' => 'No checked answers yet',
+        // :answered of :total exercises, self-assessed included.
+        'answered' => ':answered of :total answered',
+        'level' => ':code practice accuracy',
+        // :threshold is the share the level exam needs.
+        'threshold' => 'The :code exam needs :threshold%.',
+        'ready' => 'You are above the :threshold% the exam needs.',
+        'exercises' => 'Exercises',
+        // :number is the exercise's place in the lesson.
+        'row' => 'Exercise :number',
+        'try_again_label' => 'Try exercise :number again',
+        'complete' => 'Mark lesson as complete',
+        'completed' => 'You completed this lesson.',
+        'note' => 'Answering every exercise does not complete the lesson: mark it when you are ready.',
+        'lesson' => 'Back to the lesson',
+    ],
+
 ];

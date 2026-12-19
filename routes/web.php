@@ -42,10 +42,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('lessons/{lesson:key}', [LessonController::class, 'show'])->name('lessons.show');
     Route::post('lessons/{lesson:key}/complete', [LessonProgressController::class, 'store'])->name('lessons.complete');
     Route::delete('lessons/{lesson:key}/complete', [LessonProgressController::class, 'destroy'])->name('lessons.uncomplete');
+    Route::get('lessons/{lesson:key}/practice', [PracticeController::class, 'show'])->name('lessons.practice');
     Route::get('practice', [PracticeController::class, 'index'])->name('practice.index');
     Route::get('passages/{passage:key}/audio', PassageAudioController::class)->name('passages.audio');
 
-    Route::post('exercises/{exercise}/attempts', [ExerciseAttemptController::class, 'store'])
+    Route::post('exercises/{exercise:key}/attempts', [ExerciseAttemptController::class, 'store'])
         ->middleware('throttle:exercise-attempts')
         ->name('exercises.attempts.store');
     Route::post('exercise-attempts/{attempt}/self-assessment', [SelfAssessmentController::class, 'store'])
@@ -59,7 +60,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('exercise-attempts/{attempt}/audio', AttemptAudioController::class)
         ->whereNumber('attempt')
         ->name('exercise-attempts.audio');
-    Route::get('exercises/{exercise}/audio', ExerciseAudioController::class)->name('exercises.audio');
+    Route::get('exercises/{exercise:key}/audio', ExerciseAudioController::class)->name('exercises.audio');
 });
 
 require __DIR__.'/settings.php';

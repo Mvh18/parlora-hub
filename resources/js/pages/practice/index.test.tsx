@@ -106,7 +106,7 @@ describe('Practice index', () => {
         });
 
         expect(link).toHaveTextContent('Continue practice');
-        expect(link).toHaveAttribute('href', '/lessons/a1.u01.l02');
+        expect(link).toHaveAttribute('href', '/lessons/a1.u01.l02/practice');
     });
 
     it('lists each level with its practice accuracy and units in order', () => {
@@ -137,7 +137,7 @@ describe('Practice index', () => {
             within(cards[0]).getByRole('link', {
                 name: 'Practice again: I am, you are: the verb be',
             }),
-        ).toHaveAttribute('href', '/lessons/a1.u01.l01');
+        ).toHaveAttribute('href', '/lessons/a1.u01.l01/practice');
 
         expect(cards[1]).toHaveTextContent('5 of 12 completed · 75% right');
         expect(within(cards[1]).getByRole('link')).toHaveTextContent(

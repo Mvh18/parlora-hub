@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ExerciseType;
 use App\Enums\LevelState;
+use App\Http\Presenters\LearnerExercise;
+use App\Models\Exercise;
 use App\Models\Lesson;
 use App\Models\Unit;
 use App\Models\User;
 use App\Study\Accuracy;
+use App\Study\LastResult;
+use App\Study\LessonPassages;
 use App\Study\LevelSummary;
 use App\Study\PracticeCount;
 use App\Study\PracticeProgress;
@@ -14,6 +19,8 @@ use App\Study\StudyProgress;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -77,6 +84,65 @@ class PracticeController extends Controller
                 ];
             })->values()->all(),
         ]);
+    }
+
+    /**
+     * One lesson's exercise player. The props are an explicit list:
+     * exercises only as LearnerExercise shapes and the last result of each
+     * (status and score), never a solution, an explanation, a transcript or
+     * a past answer. Opening the page does not touch lesson progress.
+     */
+    public function show(#[CurrentUser] User $user, Lesson $lesson): Response
+    {
+        // Phase 4: $this->authorize('study', $lesson->unit->level);
+
+        $lesson->load('unit.level');
+        $practice = new PracticeProgress($user);
+        $exercises = $lesson->exercises()->active()->with('passage')->orderBy('position')->get();
+        $accuracy = $practice->levelAccuracy($lesson->unit->level);
+
+        return Inertia::render('practice/show', [
+            'lesson' => [
+                'key' => $lesson->key,
+                'title' => $lesson->title,
+                'type' => $lesson->type->value,
+                'status' => (new StudyProgress($user))->statusOf($lesson)->value ?? 'not_started',
+                'level' => ['code' => $lesson->unit->level->code->value],
+                'unit' => ['position' => $lesson->unit->position, 'title' => $lesson->unit->title],
+            ],
+            'exercises' => $exercises->map(fn (Exercise $exercise) => LearnerExercise::of($exercise))->values()->all(),
+            'results' => array_map(fn (LastResult $result) => $result->toArray(), $practice->lastResults($lesson)),
+            'passages' => collect(LessonPassages::of($lesson))
+                ->mapWithKeys(fn (array $passage) => [$passage['key'] => Arr::except($passage, 'key')])
+                ->all(),
+            'audio' => $this->dictationAudio($exercises),
+            'levelAccuracy' => [
+                'percentage' => $accuracy->percentage,
+                'answered' => $accuracy->answered,
+                'total' => $accuracy->total,
+            ],
+            'learnerAudioMaxKb' => (int) config('hub.learner_audio_max_kb'),
+        ]);
+    }
+
+    /**
+     * The audio route of each dictation whose MP3 exists, keyed by exercise
+     * key: the same rule ExerciseAudioController serves by.
+     *
+     * @param  EloquentCollection<int, Exercise>  $exercises
+     * @return array<string, string>
+     */
+    private function dictationAudio(EloquentCollection $exercises): array
+    {
+        $disk = Storage::disk('content-audio');
+
+        return $exercises
+            ->filter(fn (Exercise $exercise) => $exercise->type === ExerciseType::Dictation
+                && $exercise->audio_path !== null
+                && strtolower(pathinfo($exercise->audio_path, PATHINFO_EXTENSION)) === 'mp3'
+                && $disk->exists($exercise->audio_path))
+            ->mapWithKeys(fn (Exercise $exercise) => [$exercise->key => route('exercises.audio', $exercise->key, false)])
+            ->all();
     }
 
     /**
