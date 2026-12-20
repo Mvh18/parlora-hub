@@ -1,7 +1,16 @@
 import { render, screen, within } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 import LessonsIndex from '@/pages/lessons/index';
-import type { LessonsIndexProps } from '@/types';
+import { page } from '@/test/inertia';
+import type { CourseLevel, LessonsIndexProps } from '@/types';
 
 vi.mock('@inertiajs/react', () => import('@/test/inertia'));
 
@@ -14,6 +23,7 @@ function props(overrides: Partial<LessonsIndexProps> = {}): LessonsIndexProps {
                 title: 'Beginner',
                 percentage: 25,
                 state: 'in_progress',
+                locked: false,
                 units: [
                     {
                         key: 'a1.u01',
@@ -75,6 +85,15 @@ describe('Lessons index', () => {
                 value: () => {},
             });
         }
+    });
+
+    beforeEach(() => {
+        // The badge line from lang/en/levels.php.
+        Object.assign(page.props.translations, {
+            levels: {
+                status: { locked: 'Locked', passed: 'Passed with :score%' },
+            },
+        });
     });
 
     afterEach(() => {
@@ -191,5 +210,52 @@ describe('Lessons index', () => {
         for (const row of document.querySelectorAll('[data-status]')) {
             expect(row.className).toMatch(/\bmin-h-11\b/);
         }
+    });
+
+    it('shows a locked level under a Locked badge, with plain-text lessons and no status', () => {
+        const open = props().levels[0];
+        const locked: CourseLevel = {
+            ...open,
+            key: 'a2',
+            code: 'A2',
+            title: 'Elementary',
+            percentage: 0,
+            state: 'not_started',
+            locked: true,
+            units: [
+                {
+                    key: 'a2.u01',
+                    position: 1,
+                    title: 'Daily life',
+                    lessons: [
+                        {
+                            key: 'a2.u01.l01',
+                            type: 'grammar',
+                            title: 'Past simple',
+                            status: 'completed',
+                        },
+                    ],
+                },
+            ],
+        };
+
+        render(<LessonsIndex {...props({ levels: [open, locked] })} />);
+
+        const region = screen.getByRole('region', { name: 'A2 · Elementary' });
+
+        expect(within(region).getByText('Locked')).toBeInTheDocument();
+        expect(within(region).getByText('Past simple')).toBeInTheDocument();
+        expect(within(region).getByText('Grammar')).toBeInTheDocument();
+        expect(within(region).queryByRole('link')).toBeNull();
+        expect(within(region).queryByRole('progressbar')).toBeNull();
+        expect(within(region).queryByText('Completed')).toBeNull();
+        expect(region.textContent).not.toMatch(/% complete/);
+
+        const unlocked = screen.getByRole('region', { name: 'A1 · Beginner' });
+
+        expect(within(unlocked).queryByText('Locked')).toBeNull();
+        expect(
+            within(unlocked).getByRole('link', { name: /The verb to be/ }),
+        ).toHaveAttribute('href', '/lessons/a1.u01.l01');
     });
 });

@@ -8,6 +8,7 @@ import {
     vi,
 } from 'vite-plus/test';
 import Home from '@/pages/home';
+import { page } from '@/test/inertia';
 import type { HomeProps } from '@/types';
 
 vi.mock('@inertiajs/react', () => import('@/test/inertia'));
@@ -16,6 +17,7 @@ const empty: HomeProps = {
     continueLesson: null,
     currentUnit: null,
     levels: [],
+    examNotice: null,
 };
 
 const studying: HomeProps = {
@@ -36,6 +38,7 @@ const studying: HomeProps = {
             title: 'Beginner',
             percentage: 40,
             state: 'in_progress',
+            access: { status: 'available', score: null },
         },
         {
             key: 'a2',
@@ -43,8 +46,10 @@ const studying: HomeProps = {
             title: 'Elementary',
             percentage: null,
             state: 'coming_soon',
+            access: { status: 'locked', score: null },
         },
     ],
+    examNotice: null,
 };
 
 describe('Home', () => {
@@ -154,5 +159,33 @@ describe('Home', () => {
         expect(container.textContent).not.toMatch(
             /streak|review|mistake|exam|minutes/i,
         );
+    });
+
+    it('passes the exam notice to the level path', () => {
+        Object.assign(page.props.translations.home, {
+            examNotice: {
+                lessons_pending:
+                    '{1} The :level exam unlocks after :count more lesson|[2,*] The :level exam unlocks after :count more lessons',
+                accuracy_low:
+                    'Reach 80% in :level practice to unlock the exam (now :accuracy%)',
+                ready: 'The :level exam is ready',
+            },
+        });
+
+        render(
+            <Home
+                {...studying}
+                examNotice={{
+                    levelCode: 'A1',
+                    reason: 'lessons_pending',
+                    remaining: 3,
+                    accuracy: null,
+                }}
+            />,
+        );
+
+        expect(
+            screen.getByText('The A1 exam unlocks after 3 more lessons'),
+        ).toBeInTheDocument();
     });
 });
