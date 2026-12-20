@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\AttemptStatus;
+use App\Enums\CefrLevel;
 use App\Models\Exercise;
 use App\Models\ExerciseAttempt;
+use App\Models\Level;
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -26,7 +28,13 @@ function resumeUrl(ExerciseAttempt|int $attempt): string
     return route('exercise-attempts.self-assessment.show', $attempt instanceof ExerciseAttempt ? $attempt->id : $attempt);
 }
 
-beforeEach(fn () => RateLimiter::clear('exercise-attempts'));
+beforeEach(function () {
+    RateLimiter::clear('exercise-attempts');
+
+    // A1 exists before any learner registers, so every learner gets it as
+    // their `initial` level (spec level-access).
+    Level::factory()->code(CefrLevel::A1)->create();
+});
 
 test('the owner gets the rubric, the model answer and the word-count feedback back', function () {
     $user = User::factory()->create();
@@ -119,7 +127,7 @@ test('a self-assessed attempt is 409 and unchanged', function () {
 
 test('an auto-graded attempt is 409', function () {
     $user = User::factory()->create();
-    $attempt = ExerciseAttempt::factory()->for($user)->create();
+    $attempt = ExerciseAttempt::factory()->for($user)->for(Exercise::factory()->for(studyLesson()))->create();
 
     $this->actingAs($user)
         ->getJson(resumeUrl($attempt))

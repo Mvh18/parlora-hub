@@ -1,15 +1,21 @@
 <?php
 
 use App\Enums\AttemptStatus;
+use App\Enums\CefrLevel;
 use App\Enums\ExerciseType;
 use App\Models\Exercise;
 use App\Models\ExerciseAttempt;
 use App\Models\LessonProgress;
+use App\Models\Level;
 use App\Models\User;
 
 /*
  * POST /exercises/{key}/attempts: grading happens here and only here.
  */
+
+// A1 exists before any learner registers, so every learner gets it as their
+// `initial` level (spec level-access).
+beforeEach(fn () => Level::factory()->code(CefrLevel::A1)->create());
 
 /** A multiple-choice exercise (`b` is right) in the default lesson. */
 function gradableExercise(array $attributes = []): Exercise
