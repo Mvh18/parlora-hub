@@ -1,10 +1,12 @@
 <?php
 
+use App\Enums\CefrLevel;
 use App\Enums\LessonStatus;
 use App\Enums\VocabularyKind;
 use App\Models\Exercise;
 use App\Models\ExerciseAttempt;
 use App\Models\LessonProgress;
+use App\Models\Level;
 use App\Models\User;
 use App\Models\VocabularyItem;
 use App\Study\StudyProgress;
@@ -14,6 +16,10 @@ use Inertia\Testing\AssertableInertia;
  * /lessons/{key}: the lesson page, its progress side effect and the
  * previous/next links.
  */
+
+// A1 exists before any learner registers, so every learner gets it as their
+// `initial` level (spec level-access).
+beforeEach(fn () => Level::factory()->code(CefrLevel::A1)->create());
 
 test('guests are redirected to the login page', function () {
     studyLesson();

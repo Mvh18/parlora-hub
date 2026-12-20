@@ -52,7 +52,8 @@ class ExerciseAttemptController extends Controller
 
     public function store(Request $request, #[CurrentUser] User $user, Exercise $exercise, ExerciseGrader $grader): JsonResponse
     {
-        // Phase 4: $this->authorize('view', $exercise->lesson->unit->level);
+        // Before anything is validated or stored: a locked level is 403.
+        $this->authorize('study', $exercise->lesson->unit->level);
 
         $this->assertAnswerable($exercise);
 

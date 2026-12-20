@@ -38,7 +38,8 @@ class SelfAssessmentController extends Controller
             ->with('exercise')
             ->firstOrFail();
 
-        // Phase 4: $this->authorize('study', $row->exercise->lesson->unit->level);
+        // A revoked level stops serving the rubric and the model answer.
+        $this->authorize('study', $row->exercise->lesson->unit->level);
 
         abort_unless($row->status === AttemptStatus::AwaitingSelfAssessment, 409, trans('validation.exercise.already_assessed'));
 
