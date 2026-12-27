@@ -1,3 +1,5 @@
+import type { TheoryLocale } from './lessons';
+
 export type User = {
     id: number;
     name: string;
@@ -5,6 +7,8 @@ export type User = {
     avatar?: string;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
+    /** The language of explanations and rubric descriptions. */
+    theory_locale?: TheoryLocale;
     created_at: string;
     updated_at: string;
     [key: string]: unknown;

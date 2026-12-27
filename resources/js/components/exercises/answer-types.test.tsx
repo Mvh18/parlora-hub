@@ -15,6 +15,7 @@ import {
     multipleChoice,
     reorder,
     transformation,
+    speaking,
     writing,
 } from '@/test/exercises';
 import type { ExerciseType, GradedResult } from '@/types';
@@ -69,7 +70,8 @@ describe('the registry', () => {
         expect(answerTypeOf(transformation())).toBeDefined();
         expect(answerTypeOf(dictation())).toBeDefined();
         expect(answerTypeOf(reorder())).toBeDefined();
-        expect(answerTypeOf(writing())).toBeUndefined();
+        expect(answerTypeOf(writing())).toBeDefined();
+        expect(answerTypeOf(speaking())).toBeUndefined();
     });
 
     it('counts words', () => {

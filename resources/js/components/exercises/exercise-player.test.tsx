@@ -5,12 +5,14 @@ import {
     firstOpen,
 } from '@/components/exercises/exercise-player';
 import {
+    assessmentStep,
     dictation,
     fillGap,
     graded,
     multipleChoice,
     practiceProps,
     transformation,
+    speaking,
     writing,
 } from '@/test/exercises';
 
@@ -29,6 +31,8 @@ vi.mock('@/hooks/use-exercise-attempt', () => ({
 
 beforeEach(() => {
     attempt.submit.mockReset();
+    attempt.selfAssess.mockReset();
+    attempt.resume.mockReset();
 });
 
 const click = (element: HTMLElement) =>
@@ -261,7 +265,7 @@ describe('answering', () => {
 
     it('shows the coming-soon state with Skip for a type without its component', () => {
         render(
-            <ExercisePlayer {...practiceProps({ exercises: [writing()] })} />,
+            <ExercisePlayer {...practiceProps({ exercises: [speaking()] })} />,
         );
 
         expect(
@@ -385,5 +389,244 @@ describe('exercise list', () => {
         );
 
         expect(prompt('Complete with the verb be.')).toHaveFocus();
+    });
+});
+
+describe('self-assessment', () => {
+    const pending = {
+        status: 'awaiting_self_assessment' as const,
+        score: null,
+        isCorrect: null,
+        attemptId: 8,
+    };
+
+    const score = (criterion: string, points: string) =>
+        click(
+            within(screen.getByRole('group', { name: criterion })).getByRole(
+                'radio',
+                { name: points },
+            ),
+        );
+
+    async function scoreAll() {
+        await score('I answered the whole task.', '4');
+        await score('My verbs are right.', '3');
+        await score('My text is in order.', '1');
+        await score('I used capital letters.', '1');
+    }
+
+    async function sendText() {
+        attempt.submit.mockResolvedValue({ ok: true, value: assessmentStep() });
+        await type(
+            screen.getByRole('textbox', { name: 'Your text' }),
+            'I am Ana.',
+        );
+        await click(screen.getByRole('button', { name: 'Check' }));
+    }
+
+    async function resumePending() {
+        render(
+            <ExercisePlayer
+                {...practiceProps({
+                    exercises: [multipleChoice(), writing()],
+                    results: { 'a1.u01.l01.e07': pending },
+                })}
+            />,
+        );
+        await click(
+            screen.getByRole('button', { name: 'Exercise 2: score pending' }),
+        );
+    }
+
+    it('scores a text: every criterion once, then the saved state', async () => {
+        attempt.selfAssess.mockResolvedValue({
+            ok: true,
+            value: {
+                attempt: {
+                    id: 8,
+                    status: 'self_assessed',
+                    score: 90,
+                    is_correct: null,
+                },
+                criteria: {},
+            },
+        });
+        render(
+            <ExercisePlayer {...practiceProps({ exercises: [writing()] })} />,
+        );
+
+        await sendText();
+
+        expect(attempt.submit).toHaveBeenCalledWith(
+            expect.objectContaining({ type: 'writing' }),
+            { text: 'I am Ana.' },
+        );
+        expect(
+            screen.getByRole('heading', { name: 'Score your answer' }),
+        ).toHaveFocus();
+        expect(
+            screen.getByRole('region', { name: 'Your answer' }),
+        ).toHaveTextContent('I am Ana.');
+        expect(
+            screen.getByRole('button', { name: 'Exercise 1: score pending' }),
+        ).toBeInTheDocument();
+        const save = screen.getByRole('button', { name: 'Save score' });
+        expect(save).toBeDisabled();
+
+        await scoreAll();
+        await click(save);
+
+        expect(attempt.selfAssess).toHaveBeenCalledTimes(1);
+        expect(attempt.selfAssess).toHaveBeenCalledWith(8, {
+            content: 4,
+            grammar: 3,
+            organization: 1,
+            mechanics: 1,
+        });
+        expect(
+            screen.getByRole('heading', { name: 'Score saved' }),
+        ).toHaveFocus();
+        expect(
+            screen.getByText('9 of 10', { selector: 'strong' }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', {
+                name: 'Exercise 1: self-assessed, 90%',
+            }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'See summary' }),
+        ).toBeInTheDocument();
+    });
+
+    it('resumes a pending score when its exercise opens', async () => {
+        attempt.resume.mockResolvedValue({ ok: true, value: assessmentStep() });
+
+        await resumePending();
+
+        expect(attempt.resume).toHaveBeenCalledTimes(1);
+        expect(attempt.resume).toHaveBeenCalledWith(8);
+        expect(
+            screen.getByRole('region', { name: 'Model answer' }),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('textbox', { name: 'Your text' }),
+        ).not.toBeInTheDocument();
+        expect(prompt('Introduce yourself.')).toHaveFocus();
+    });
+
+    it('retries a pending score that failed to load', async () => {
+        attempt.resume.mockResolvedValueOnce({
+            ok: false,
+            error: { kind: 'network' },
+        });
+        attempt.resume.mockResolvedValueOnce({
+            ok: true,
+            value: assessmentStep(),
+        });
+
+        await resumePending();
+
+        expect(screen.getByRole('alert')).toHaveTextContent(
+            "We couldn't load your pending score.",
+        );
+
+        await click(screen.getByRole('button', { name: 'Retry' }));
+
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(
+            screen.getByRole('heading', { name: 'Score your answer' }),
+        ).toBeInTheDocument();
+    });
+
+    it('leaves the score for later without a request', async () => {
+        render(
+            <ExercisePlayer
+                {...practiceProps({ exercises: [writing(), fillGap()] })}
+            />,
+        );
+
+        await sendText();
+        await click(screen.getByRole('button', { name: 'Score later' }));
+
+        expect(attempt.selfAssess).not.toHaveBeenCalled();
+        expect(prompt('Complete with the verb be.')).toHaveFocus();
+        expect(
+            screen.getByRole('button', { name: 'Exercise 1: score pending' }),
+        ).toBeInTheDocument();
+    });
+
+    it('keeps the points when saving fails and saves them on Retry', async () => {
+        attempt.selfAssess.mockResolvedValue({
+            ok: false,
+            error: { kind: 'network' },
+        });
+        render(
+            <ExercisePlayer {...practiceProps({ exercises: [writing()] })} />,
+        );
+
+        await sendText();
+        await scoreAll();
+        await click(screen.getByRole('button', { name: 'Save score' }));
+
+        expect(screen.getByRole('alert')).toHaveTextContent(
+            "We couldn't save your score.",
+        );
+        expect(
+            screen.getByText('9 of 10', { selector: 'strong' }),
+        ).toBeInTheDocument();
+
+        await click(screen.getByRole('button', { name: 'Retry' }));
+
+        expect(attempt.selfAssess).toHaveBeenCalledTimes(2);
+        expect(attempt.submit).toHaveBeenCalledTimes(1);
+    });
+
+    it('treats a 409 on save as self-assessed, with no way to resend', async () => {
+        attempt.selfAssess.mockResolvedValue({
+            ok: false,
+            error: { kind: 'conflict' },
+        });
+        render(
+            <ExercisePlayer
+                {...practiceProps({ exercises: [writing(), fillGap()] })}
+            />,
+        );
+
+        await sendText();
+        await scoreAll();
+        await click(screen.getByRole('button', { name: 'Save score' }));
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'You already scored this answer',
+            }),
+        ).toHaveFocus();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: 'Save score' }),
+        ).not.toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'Exercise 1: self-assessed' }),
+        ).toBeInTheDocument();
+
+        await click(screen.getByRole('button', { name: 'Continue' }));
+
+        expect(prompt('Complete with the verb be.')).toHaveFocus();
+    });
+
+    it('opens an empty text on Try again after a 409 on resume', async () => {
+        attempt.resume.mockResolvedValue({
+            ok: false,
+            error: { kind: 'conflict' },
+        });
+
+        await resumePending();
+        await click(screen.getByRole('button', { name: 'Try again' }));
+
+        expect(screen.getByRole('textbox', { name: 'Your text' })).toHaveValue(
+            '',
+        );
+        expect(attempt.resume).toHaveBeenCalledTimes(1);
     });
 });

@@ -1,6 +1,6 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { Lock, RotateCcw } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { answerTypeOf } from '@/components/exercises/answer-types';
 import type { AnswerDefinition } from '@/components/exercises/answer-types';
 import {
@@ -15,9 +15,16 @@ import {
     lastResultOf,
     segmentState,
 } from '@/components/exercises/results';
+import {
+    isScored,
+    rubricTotal,
+    SelfAssessment,
+} from '@/components/exercises/self-assessment';
+import type { RubricPoints } from '@/components/exercises/self-assessment';
 import { UnavailableExercise } from '@/components/exercises/unavailable-exercise';
 import { Button } from '@/components/ui/button';
 import { useExerciseAttempt } from '@/hooks/use-exercise-attempt';
+import type { AttemptOutcome } from '@/hooks/use-exercise-attempt';
 import { useTrans } from '@/hooks/use-trans';
 import { index as practiceIndex } from '@/routes/practice';
 import type {
@@ -28,6 +35,7 @@ import type {
     LearnerExercise,
     PracticePassage,
     PracticeShowProps,
+    SelfAssessmentStep,
 } from '@/types';
 
 /** The first exercise without a result, or null (the summary) when all have one. */
@@ -175,7 +183,8 @@ function ExerciseCard({
     onTryAgain: () => void;
 }) {
     const { t } = useTrans();
-    const { submit, processing } = useExerciseAttempt();
+    const { auth } = usePage().props;
+    const { submit, selfAssess, resume, processing } = useExerciseAttempt();
     // Typed loosely here: each answer component narrows it to its own type.
     const definition = answerTypeOf(exercise) as
         | AnswerDefinition<ExerciseType>
@@ -185,6 +194,11 @@ function ExerciseCard({
     );
     const [graded, setGraded] = useState<GradedResult | null>(null);
     const [error, setError] = useState<AttemptError | null>(null);
+    // A last attempt still waiting for its score opens on that step.
+    const [pendingId] = useState(lastResult?.attemptId);
+    const [step, setStep] = useState<SelfAssessmentStep | null>(null);
+    const [points, setPoints] = useState<RubricPoints>({});
+    const [scored, setScored] = useState<'saved' | 'elsewhere' | null>(null);
     const promptId = useId();
     const feedbackId = useId();
     const prompt = useRef<HTMLHeadingElement>(null);
@@ -197,16 +211,77 @@ function ExerciseCard({
     }, [focusOnMount]);
 
     useEffect(() => {
-        if (graded !== null) {
+        // A resumed step arrives on its own: focus stays on the prompt.
+        if (
+            graded !== null ||
+            scored !== null ||
+            (step !== null && pendingId === undefined)
+        ) {
             feedbackTitle.current?.focus();
         }
-    }, [graded]);
+    }, [graded, scored, step, pendingId]);
 
     const canAnswer =
         answerable && definition !== undefined && answer !== undefined;
     const complete =
         canAnswer &&
         definition.isComplete(exercise.content as never, answer as never);
+
+    const fail = (failure: AttemptError) => {
+        if (failure.kind === 'locked') {
+            onLocked();
+        } else if (failure.kind === 'conflict') {
+            // Scored in another tab: there is nothing left to send.
+            setScored('elsewhere');
+            onResult(
+                { status: 'self_assessed', score: null, isCorrect: null },
+                t('practice.assessment.elsewhere'),
+            );
+        } else {
+            setError(failure);
+        }
+    };
+
+    const showPending = (outcome: AttemptOutcome<SelfAssessmentStep>) => {
+        if (outcome.ok) {
+            setError(null);
+            setStep(outcome.value);
+        } else {
+            fail(outcome.error);
+        }
+    };
+
+    const requestPending = useEffectEvent(resume);
+    const onPending = useEffectEvent(showPending);
+
+    useEffect(() => {
+        if (pendingId !== undefined) {
+            void requestPending(pendingId).then((outcome) =>
+                onPending(outcome),
+            );
+        }
+    }, [pendingId]);
+
+    const saveScore = async () => {
+        if (step === null || processing || !isScored(step.rubric, points)) {
+            return;
+        }
+
+        setError(null);
+        const outcome = await selfAssess(step.attempt.id, points);
+
+        if (!outcome.ok) {
+            fail(outcome.error);
+
+            return;
+        }
+
+        setScored('saved');
+        onResult(
+            lastResultOf(outcome.value.attempt),
+            t('practice.assessment.total', rubricTotal(step.rubric, points)),
+        );
+    };
 
     const check = async () => {
         if (!complete || processing) {
@@ -234,11 +309,17 @@ function ExerciseCard({
                 t(`practice.feedback.${tone}`),
             );
         } else {
-            onResult(lastResultOf(outcome.value.attempt), '');
+            setStep(outcome.value);
+            onResult(
+                lastResultOf(outcome.value.attempt),
+                t('practice.assessment.title'),
+            );
         }
     };
 
     const Answer = definition?.Component;
+    const scoring = step !== null || pendingId !== undefined;
+    const finished = graded !== null || scored !== null;
 
     return (
         <section
@@ -250,7 +331,7 @@ function ExerciseCard({
                     <span>
                         {t('practice.player.counter', { number, total })}
                     </span>
-                    {graded === null && lastResult !== undefined && (
+                    {!finished && step === null && lastResult !== undefined && (
                         <span className="font-semibold text-ink-secondary">
                             {lastTryNote(t, lastResult)}
                         </span>
@@ -273,6 +354,41 @@ function ExerciseCard({
                     title={t('practice.answer.dictation.no_audio')}
                     body={t('practice.answer.dictation.no_audio_body')}
                 />
+            ) : scored === 'elsewhere' ? (
+                <div className="flex flex-col gap-1 rounded-card bg-canvas p-4">
+                    <h3
+                        id={feedbackId}
+                        ref={feedbackTitle}
+                        tabIndex={-1}
+                        className="font-display text-h3 font-bold text-ink focus:outline-none"
+                    >
+                        {t('practice.assessment.elsewhere')}
+                    </h3>
+                    <p className="text-body-sm text-ink-secondary">
+                        {t('practice.assessment.note')}
+                    </p>
+                </div>
+            ) : step !== null && 'task' in exercise.content ? (
+                <SelfAssessment
+                    task={exercise.content.task}
+                    answer={writtenText(answer)}
+                    step={step}
+                    points={points}
+                    onChange={(value) => {
+                        setPoints(value);
+                        setError(null);
+                    }}
+                    saved={scored === 'saved'}
+                    locale={auth.user.theory_locale ?? 'en'}
+                    titleRef={feedbackTitle}
+                    titleId={feedbackId}
+                />
+            ) : scoring ? (
+                error === null && (
+                    <p role="status" className="text-body text-ink-secondary">
+                        {t('practice.assessment.loading')}
+                    </p>
+                )
             ) : Answer === undefined || answer === undefined ? (
                 <UnavailableExercise />
             ) : (
@@ -298,10 +414,33 @@ function ExerciseCard({
                 />
             )}
 
-            {error !== null && <ErrorMessage error={error} onRetry={check} />}
+            {error !== null && (
+                <ErrorMessage
+                    error={error}
+                    networkText={t(
+                        step !== null
+                            ? 'practice.assessment.save_failed'
+                            : pendingId !== undefined
+                              ? 'practice.assessment.load_failed'
+                              : 'practice.error.network',
+                    )}
+                    onRetry={
+                        step !== null
+                            ? saveScore
+                            : pendingId !== undefined
+                              ? () => {
+                                    setError(null);
+                                    void resume(pendingId).then(showPending);
+                                }
+                              : check
+                    }
+                    // Nothing else on screen can ask for the pending step again.
+                    alwaysRetry={step === null && pendingId !== undefined}
+                />
+            )}
 
             <div className="sticky bottom-0 -mx-5 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-surface px-5 pt-4 pb-4 sm:static sm:mx-0 sm:px-0 sm:pb-0">
-                {graded === null ? (
+                {!finished ? (
                     <>
                         <Button
                             type="button"
@@ -309,9 +448,23 @@ function ExerciseCard({
                             size="lg"
                             onClick={onNext}
                         >
-                            {t('practice.player.skip')}
+                            {scoring
+                                ? t('practice.assessment.later')
+                                : t('practice.player.skip')}
                         </Button>
-                        {canAnswer && (
+                        {step !== null && (
+                            <Button
+                                type="button"
+                                size="lg"
+                                disabled={
+                                    processing || !isScored(step.rubric, points)
+                                }
+                                onClick={saveScore}
+                            >
+                                {t('practice.assessment.save')}
+                            </Button>
+                        )}
+                        {canAnswer && !scoring && (
                             <Button
                                 type="button"
                                 size="lg"
@@ -345,6 +498,13 @@ function ExerciseCard({
     );
 }
 
+/** The learner's own text, when this visit typed one. */
+function writtenText(answer: unknown): string | null {
+    const text = (answer as { text?: unknown } | undefined)?.text;
+
+    return typeof text === 'string' && text.trim() !== '' ? text : null;
+}
+
 function lastTryNote(
     t: (key: string, replacements?: Record<string, string | number>) => string,
     result: LastResult,
@@ -353,6 +513,10 @@ function lastTryNote(
         case 'pending':
             return t('practice.player.pending');
         case 'self_assessed':
+            if (result.score === null) {
+                return t('practice.player.self_assessed_elsewhere');
+            }
+
             return t('practice.player.self_assessed', {
                 score: result.score ?? 0,
             });
@@ -363,10 +527,14 @@ function lastTryNote(
 
 function ErrorMessage({
     error,
+    networkText,
     onRetry,
+    alwaysRetry,
 }: {
     error: AttemptError;
+    networkText: string;
     onRetry: () => void;
+    alwaysRetry: boolean;
 }) {
     const { t } = useTrans();
 
@@ -390,7 +558,7 @@ function ErrorMessage({
             case 'not_found':
                 return t('practice.error.not_found');
             default:
-                return t('practice.error.network');
+                return networkText;
         }
     })();
 
@@ -400,7 +568,8 @@ function ErrorMessage({
             className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-danger bg-canvas p-4"
         >
             <p className="text-body-sm text-ink">{text}</p>
-            {error.kind === 'network' && (
+            {(error.kind === 'network' ||
+                (alwaysRetry && error.kind !== 'not_found')) && (
                 <Button type="button" variant="outline" onClick={onRetry}>
                     {t('practice.error.retry')}
                 </Button>

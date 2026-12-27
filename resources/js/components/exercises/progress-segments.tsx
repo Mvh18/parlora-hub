@@ -1,5 +1,5 @@
 import { Check, CircleDashed, Minus, PenLine, X } from 'lucide-react';
-import { segmentState } from '@/components/exercises/results';
+import { segmentState, stateLine } from '@/components/exercises/results';
 import type { SegmentState } from '@/components/exercises/results';
 import { useTrans } from '@/hooks/use-trans';
 import { cn } from '@/lib/utils';
@@ -61,9 +61,12 @@ export function ProgressSegments({
                                 }
                                 aria-label={t('practice.player.segment', {
                                     number: index + 1,
-                                    state: t(`practice.player.state.${state}`, {
-                                        score: result?.score ?? 0,
-                                    }),
+                                    state: t(
+                                        `practice.player.state.${stateLine(result)}`,
+                                        {
+                                            score: result?.score ?? 0,
+                                        },
+                                    ),
                                 })}
                                 className="group flex h-11 w-full items-center"
                             >

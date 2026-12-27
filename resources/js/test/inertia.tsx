@@ -191,12 +191,14 @@ export const page = {
                         partial: 'partly right, :score%',
                         wrong: 'wrong',
                         self_assessed: 'self-assessed, :score%',
+                        self_assessed_elsewhere: 'self-assessed',
                         pending: 'score pending',
                         unanswered: 'not answered',
                     },
                     counter: 'Exercise :number of :total',
                     last_try: 'Last try: :score%',
                     self_assessed: 'Self-assessed: :score%',
+                    self_assessed_elsewhere: 'Self-assessed',
                     pending: 'Score pending',
                     check: 'Check',
                     skip: 'Skip',
@@ -218,6 +220,26 @@ export const page = {
                     right: 'Right',
                     wrong_item: 'Wrong',
                     expected_item: 'Expected: :value',
+                },
+                assessment: {
+                    title: 'Score your answer',
+                    hint: 'Compare your answer with the model and give yourself points for each line.',
+                    answer: 'Your answer',
+                    answer_saved:
+                        "Your answer is saved, but it can't be shown again here.",
+                    model: 'Model answer',
+                    total_label: 'Your score',
+                    total: ':points of :total',
+                    save: 'Save score',
+                    later: 'Score later',
+                    saved: 'Score saved',
+                    note: 'You score this one yourself, so it does not count towards the 80% practice accuracy.',
+                    elsewhere: 'You already scored this answer',
+                    loading: 'Loading your answer to score…',
+                    load_failed:
+                        "We couldn't load your pending score. Check your connection and try again.",
+                    save_failed:
+                        "We couldn't save your score. Check your connection and try again.",
                 },
                 answer: {
                     choose_one: 'Choose one answer.',
@@ -253,6 +275,12 @@ export const page = {
                         no_audio_body:
                             'Skip this dictation for now: it does not count until its audio arrives.',
                         heard: 'Word by word',
+                    },
+                    writing: {
+                        input: 'Your text',
+                        inside: ':count words, within :min to :max.',
+                        short: ':count words: write at least :min.',
+                        long: ':count words: write at most :max.',
                     },
                 },
                 passage: {

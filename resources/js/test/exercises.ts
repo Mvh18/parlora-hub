@@ -2,7 +2,12 @@
  * Exercise fixtures for the player's component tests: one valid learner
  * shape per type, and a page-props builder.
  */
-import type { GradedResult, LearnerExercise, PracticeShowProps } from '@/types';
+import type {
+    GradedResult,
+    LearnerExercise,
+    PracticeShowProps,
+    SelfAssessmentStep,
+} from '@/types';
 
 type Of<T extends LearnerExercise['type']> = Extract<
     LearnerExercise,
@@ -123,7 +128,6 @@ export function matching(
     };
 }
 
-/** A type whose component a later group adds: it still shows the placeholder. */
 export function writing(overrides: Partial<Of<'writing'>> = {}): Of<'writing'> {
     return {
         ...base,
@@ -142,6 +146,27 @@ export function writing(overrides: Partial<Of<'writing'>> = {}): Of<'writing'> {
     };
 }
 
+/** A type whose component a later group adds: it still shows the placeholder. */
+export function speaking(
+    overrides: Partial<Of<'speaking'>> = {},
+): Of<'speaking'> {
+    return {
+        ...base,
+        skill: 'speaking',
+        key: 'a1.u01.l01.e08',
+        type: 'speaking',
+        prompt: 'Say hello.',
+        content: {
+            task: 'Introduce yourself in three sentences.',
+            prep_seconds: 30,
+            max_seconds: 60,
+            rubric: [],
+        },
+        position: 8,
+        ...overrides,
+    };
+}
+
 /** A graded response for an exercise. */
 export function graded(
     score: number,
@@ -152,6 +177,50 @@ export function graded(
         attempt: { id: 1, status: 'graded', score, is_correct: score === 100 },
         items: [],
         expected: {},
+        explanation: null,
+        ...overrides,
+    };
+}
+
+/** Step one of a writing or speaking answer, waiting for its score. */
+export function assessmentStep(
+    overrides: Partial<SelfAssessmentStep> = {},
+): SelfAssessmentStep {
+    return {
+        kind: 'self_assessment',
+        attempt: {
+            id: 8,
+            status: 'awaiting_self_assessment',
+            score: null,
+            is_correct: null,
+        },
+        rubric: [
+            {
+                key: 'content',
+                description: {
+                    en: 'I answered the whole task.',
+                    es: 'Respondí toda la tarea.',
+                },
+                max_points: 4,
+            },
+            {
+                key: 'grammar',
+                description: { en: 'My verbs are right.' },
+                max_points: 4,
+            },
+            {
+                key: 'organization',
+                description: { en: 'My text is in order.' },
+                max_points: 1,
+            },
+            {
+                key: 'mechanics',
+                description: { en: 'I used capital letters.' },
+                max_points: 1,
+            },
+        ],
+        model_answer: 'Hi! My name is Carla.',
+        feedback: { word_count: 3 },
         explanation: null,
         ...overrides,
     };

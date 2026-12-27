@@ -98,3 +98,15 @@ export function lessonFigures(
                 : null,
     };
 }
+
+/**
+ * The `practice.player.state.*` line for a result. An attempt scored in
+ * another tab (a 409) is self-assessed with a score this page never saw.
+ */
+export function stateLine(result: LastResult | undefined): string {
+    const state = segmentState(result);
+
+    return state === 'self_assessed' && result?.score === null
+        ? 'self_assessed_elsewhere'
+        : state;
+}
