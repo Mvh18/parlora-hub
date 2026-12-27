@@ -227,6 +227,23 @@ export const page = {
                     source: 'Original sentence',
                     rewrite: 'Your sentence',
                     words: ':count of :max words',
+                    reorder: {
+                        hint: 'Tap the words in the right order. Tap a placed word to return it.',
+                        answer: 'Your answer',
+                        bank: 'Words to place',
+                        placeholder: 'Your answer appears here.',
+                        return: 'Return :word',
+                        placed: 'Placed :word.',
+                        returned: 'Returned :word.',
+                        line: 'Your answer: :answer',
+                        empty_line: 'Your answer is empty',
+                    },
+                    matching: {
+                        hint: 'Tap a phrase, then tap its match. Tap a paired item to undo the pair.',
+                        left: 'Phrases',
+                        right: 'Matches',
+                        paired: ':text, pair :number',
+                    },
                     dictation: {
                         play: 'Play the audio',
                         plays_left: ':count play left|:count plays left',
