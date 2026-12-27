@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Access\LevelAccess;
 use App\Enums\LessonStatus;
 use App\Enums\LevelState;
 use App\Models\Lesson;
@@ -28,10 +29,11 @@ class LessonController extends Controller
 {
     /**
      * Every level with lessons, its units and their lessons in course order,
-     * with the learner's status per lesson. Levels without lessons follow as
-     * "coming soon".
+     * with the learner's status per lesson and whether the level is locked
+     * for them (a locked level still lists its lessons, which the page shows
+     * without links). Levels without lessons follow as "coming soon".
      */
-    public function index(#[CurrentUser] User $user): Response
+    public function index(#[CurrentUser] User $user, LevelAccess $access): Response
     {
         $progress = new StudyProgress($user);
         $statuses = $progress->lessonStatuses();
@@ -53,6 +55,7 @@ class LessonController extends Controller
                 'title' => $summary->level->title,
                 'percentage' => $summary->percentage,
                 'state' => $summary->state->value,
+                'locked' => ! $access->isUnlocked($user, $summary->level),
                 'units' => $summary->level->units
                     ->filter(fn (Unit $unit) => $unit->lessons->isNotEmpty())
                     ->map(fn (Unit $unit) => [
@@ -77,16 +80,16 @@ class LessonController extends Controller
     }
 
     /**
-     * One lesson. Every level with content is open on purpose: Phase 4 adds
-     * the level unlock rule, and that check goes where marked below.
+     * One lesson of a level the learner has unlocked: 403 otherwise, before
+     * the visit is recorded.
      *
      * The props are an explicit list: no exercises, solutions or transcripts.
      */
     public function show(#[CurrentUser] User $user, Lesson $lesson): Response
     {
-        // Phase 4: $this->authorize('view', $lesson->unit->level);
-
         $lesson->load('unit.level');
+        $this->authorize('study', $lesson->unit->level);
+
         $progress = new StudyProgress($user);
         $progress->recordView($lesson);
         $neighbours = $progress->neighbours($lesson);

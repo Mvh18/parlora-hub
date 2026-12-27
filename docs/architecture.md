@@ -51,6 +51,9 @@ props never carry solutions before the learner answers.
   `php artisan hub:make-admin {email} {--revoke}`. It opens the Horizon
   board (`viewHorizon` gate) and, with a verified email and confirmed
   two-factor authentication, the content panel.
+- Levels are opened by hand only with
+  `php artisan hub:unlock-level {email} {level} {--revoke}` (see
+  [Level access](#level-access)); no route or panel action writes unlocks.
 - `users.learner_ref` is an opaque UUID created at sign-up and never changed.
   It is the only identifier Hub will share with Parlora Tutor.
 
@@ -247,9 +250,9 @@ lesson page and a Home that shows where to continue.
   | `PUT /settings/theory-locale`            | Remember the theory language                     |
 
   Route binding only resolves active content: an archived lesson, or a lesson
-  of an archived unit or level, is a 404. Every level that has lessons can be
-  opened; previous and next walk the level in course order. Access rules for
-  levels arrive with exams and `level_unlocks`.
+  of an archived unit or level, is a 404. A lesson of a level the learner has
+  not unlocked is a 403 (see [Level access](#level-access)); previous and next
+  walk the level in course order.
 
 - **Lesson progress.** The `lesson_progress` table holds one row per learner
   and lesson (unique on `user_id` + `lesson_id`) with a `status` of
@@ -265,9 +268,10 @@ lesson page and a Home that shows where to continue.
   `coming_soon`, `not_started`, `in_progress` or `completed`). Home, Lessons and
   the lesson page share it, so the rules are tested once. `completed` means
   every lesson is done, not that an exam was passed.
-- **Study rules.** Levels without lessons show as "Coming soon". Nothing is
-  locked: locking belongs to `level_unlocks`, which stays the single source of
-  truth for access.
+- **Study rules.** Levels without lessons show as "Coming soon", whatever
+  their access. A level the learner has not unlocked shows as "Locked": Home
+  dims it without a percentage, and `/lessons` lists its lesson titles
+  without links or status. A passed level reads "Passed with N%".
 - **Markdown safety.** Theory and passages are Markdown, rendered in the
   browser by `react-markdown` with `remark-gfm`. Raw HTML is dropped (`skipHtml`,
   no `rehype-raw`) and links keep only `http`, `https` and `mailto` URLs, so
@@ -288,6 +292,51 @@ lesson page and a Home that shows where to continue.
   changes the host address of the app port only; PostgreSQL, Valkey, Mailpit
   and Vite stay on `127.0.0.1`, and a compose test enforces it. The setup and
   its warnings are in [CONTRIBUTING.md](../CONTRIBUTING.md#use-hub-from-your-phone).
+
+## Level access
+
+- **The table.** `level_unlocks` holds one row per learner and level (unique
+  on `user_id` + `level_id`) with a `source` and `created_at`. A row is
+  enough to study a level that is not archived; the source only records how
+  it was first reached, and a later grant never changes it.
+- **Sources.** `initial` is the first active level by position, granted at
+  sign-up and to every account after `content:import` (an import may create
+  the first level or change which one it is). `manual` comes from
+  `php artisan hub:unlock-level {email} {level}`, where `{level}` is a CEFR
+  code or a level key; `--revoke` removes `manual` rows only and refuses
+  the others. `exam` and `placement` are written by `add-level-exams`
+  (the next level after a passed exam) and `add-placement-exam` (every
+  level up to the one it frees). The migration that created the table
+  gave existing accounts the first active level as `initial` and every
+  other level where they had progress or attempts as `manual`.
+- **One reader and writer.** `App\Access\LevelAccess` is the only class
+  that reads or writes the table; an architecture test keeps controllers,
+  routes and every other class away from the model. It is bound as
+  `scoped` and remembers each learner's unlocked level ids for the request,
+  so policies, Home and `/lessons` share one query.
+- **The 403 contract.** `LevelPolicy::study` guards every study route: the
+  lesson page, completing and undoing, the lesson practice page, grading
+  (before a recording is stored), the self-assessment resume and dictation
+  audio. Admins get no bypass. Route binding runs first (archived content is
+  a 404), then the policy (403), then validation (422). A page visit renders
+  the `errors/forbidden` Inertia page inside the app shell; a JSON request
+  gets `{"message": "This level is locked."}`. Passage audio is served only
+  when an active exercise in an active lesson of an unlocked level uses the
+  passage, so exam-only passages stay private.
+- **Exam eligibility.** `App\Access\ExamEligibility` decides whether a
+  learner may take a level exam and gives the first reason that fails, in
+  order: `unavailable`, `level_locked`, `lessons_pending` (with the lessons
+  left), `accuracy_low` (below 80 %, with the figure from
+  `PracticeProgress`), `attempts_exhausted`, `cooling_down` (with the time
+  it ends) and `ready`. It has no side effects. Home shows a notice for the
+  current level (the highest-positioned unlocked level with lessons and an
+  active exam that is not passed) for `lessons_pending`, `accuracy_low` and
+  `ready` only.
+- **Seams for exams.** `ExamResults` (best passing score per level, for
+  "Passed with N%") and `ExamHistory` (attempts used and the last failed
+  attempt, for eligibility) are interfaces bound to null implementations in
+  `AppServiceProvider` until `add-level-exams` implements them on top of its
+  attempts table.
 
 ## Exercise grading
 
@@ -360,8 +409,8 @@ before the learner answers.
   (`answered`, `correct`, `total`, `percentage`) per level and per lesson.
   `total` counts active auto-graded exercises (dictations need their audio);
   `correct` counts those whose **last** attempt is right, and an unanswered
-  exercise counts as wrong. Phase 4 unlocks a level's exam when every lesson
-  is completed and the level's `percentage` is at least 80. Lesson
+  exercise counts as wrong. `ExamEligibility` opens a level's exam when every
+  lesson is completed and the level's `percentage` is at least 80. Lesson
   completion stays the learner's decision and is not changed by grading.
 - **Leak guard.** `App\Http\Presenters\LearnerExercise` is the only shape an
   unanswered exercise may take in a response: no `solution`, no

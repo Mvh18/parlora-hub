@@ -54,7 +54,7 @@ test('every translation key used by the front end exists', function () {
         ->reject(fn (SplFileInfo $file) => str_contains($file->getFilename(), '.test.')
             || str_starts_with(str_replace('\\', '/', $file->getRelativePath()), 'test'))
         ->flatMap(function (SplFileInfo $file) use ($groups) {
-            preg_match_all("/['\"`]((?:{$groups})\\.[a-z0-9_]+(?:\\.[a-z0-9_]+)*)['\"`]/", $file->getContents(), $matches);
+            preg_match_all("/['\"`]((?:{$groups})\\.[a-zA-Z0-9_]+(?:\\.[a-zA-Z0-9_]+)*)['\"`]/", $file->getContents(), $matches);
 
             return $matches[1];
         })

@@ -65,6 +65,14 @@ exista, puedes cerrar el registro con `HUB_REGISTRATION_ENABLED=false` en `.env`
 docker compose exec app php artisan hub:make-admin tu@example.com
 ```
 
+Cada cuenta empieza con el primer nivel desbloqueado. Para abrir otro nivel a
+mano, para pruebas o revisión de contenido, indica su código MCER o su clave;
+`--revoke` quita un nivel abierto así:
+
+```sh
+docker compose exec app php artisan hub:unlock-level tu@example.com A2
+```
+
 `docker compose stop` detiene el entorno y `docker compose up -d --wait` lo
 vuelve a levantar. Si un puerto ya está en uso en tu equipo (por ejemplo, un
 PostgreSQL local en el 5432), crea `.env` antes del primer arranque con

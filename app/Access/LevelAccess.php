@@ -59,6 +59,16 @@ final class LevelAccess
         return ! $level->isArchived() && in_array($level->id, $this->unlockedLevelIds($user), true);
     }
 
+    /** How the learner first reached the level, or null when it is not unlocked. */
+    public function sourceOf(User $user, Level $level): ?UnlockSource
+    {
+        return LevelUnlock::query()
+            ->whereBelongsTo($user)
+            ->whereBelongsTo($level)
+            ->first(['source'])
+            ?->source;
+    }
+
     /**
      * Ids of every level unlocked for the learner, archived ones included
      * (callers that list levels already keep to active ones). One query per

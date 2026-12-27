@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Inertia\ExceptionResponse;
+use Inertia\Inertia;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -38,6 +40,19 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureRateLimiting();
+        $this->configureForbiddenPage();
+    }
+
+    /**
+     * A 403 on a page visit renders the forbidden page inside the app shell.
+     * JSON requests keep Laravel's `{"message"}` body, and every other status
+     * keeps Laravel's own rendering (debug pages included).
+     */
+    protected function configureForbiddenPage(): void
+    {
+        Inertia::handleExceptionsUsing(fn (ExceptionResponse $response): ?ExceptionResponse => $response->statusCode() === 403 && ! $response->request->expectsJson()
+            ? $response->render('errors/forbidden')->withSharedData()
+            : null);
     }
 
     /**

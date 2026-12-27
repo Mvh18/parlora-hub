@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\CefrLevel;
 use App\Enums\LessonStatus;
 use App\Models\LessonProgress;
+use App\Models\Level;
 use App\Models\User;
 use App\Study\StudyProgress;
 
@@ -9,6 +11,10 @@ use App\Study\StudyProgress;
  * POST/DELETE /lessons/{key}/complete: the learner decides when a lesson is
  * done, and can take it back.
  */
+
+// A1 exists before any learner registers, so every learner gets it as their
+// `initial` level (spec level-access).
+beforeEach(fn () => Level::factory()->code(CefrLevel::A1)->create());
 
 test('guests are redirected to the login page', function () {
     $lesson = studyLesson();

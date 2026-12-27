@@ -65,6 +65,14 @@ in `.env`:
 docker compose exec app php artisan hub:make-admin you@example.com
 ```
 
+Every account starts with the first level unlocked. To open another level by
+hand, for testing or content review, give its CEFR code or key; `--revoke`
+removes a level opened this way:
+
+```sh
+docker compose exec app php artisan hub:unlock-level you@example.com A2
+```
+
 `docker compose stop` stops the stack and `docker compose up -d --wait`
 starts it again. If a port is already in use on your machine (for example a
 local PostgreSQL on 5432), create `.env` before the first start with

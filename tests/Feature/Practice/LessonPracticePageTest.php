@@ -1,8 +1,10 @@
 <?php
 
+use App\Enums\CefrLevel;
 use App\Enums\LessonStatus;
 use App\Models\Exercise;
 use App\Models\ExerciseAttempt;
+use App\Models\Level;
 use App\Models\Passage;
 use App\Models\User;
 use App\Study\StudyProgress;
@@ -14,6 +16,10 @@ use Inertia\Testing\AssertableInertia;
  * LearnerExercise shapes with the learner's last result (status and score
  * only); solutions, explanations and past answers never reach the page.
  */
+
+// A1 exists before any learner registers, so every learner gets it as their
+// `initial` level (spec level-access).
+beforeEach(fn () => Level::factory()->code(CefrLevel::A1)->create());
 
 /**
  * @return array<string, mixed>

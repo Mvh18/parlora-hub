@@ -34,6 +34,8 @@ export type CourseLevel = {
     title: string;
     percentage: number;
     state: LevelState;
+    /** A locked level lists its lessons without links or status. */
+    locked: boolean;
     units: UnitSummary[];
 };
 
