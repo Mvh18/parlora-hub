@@ -15,6 +15,7 @@ reference/
 .env.*
 !.env.example
 auth.json
+/.certs/
 *.pem
 *.key
 *.p12

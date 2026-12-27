@@ -132,19 +132,74 @@ on a real phone, opt in to LAN access for a while:
 
 Read these before you turn it on:
 
-- Use it only on a network you trust. Hub is served over plain HTTP, and anyone
+- Use it only on a network you trust. The app port serves plain HTTP, and anyone
   who can reach the address can reach the sign-in page.
 - Never use `0.0.0.0` or a public address, and never forward the port from your
   router.
 - Set `HUB_REGISTRATION_ENABLED=false` first, so nobody else can sign up.
-- Passkeys and other WebAuthn features need HTTPS (or `localhost`), so they are
-  not available over the LAN address. Sign in with your password.
-- Only the app port is opened. The database, Valkey, Mailpit and Vite stay on
+- Browsers expose the microphone only over HTTPS (or `localhost`). To record
+  from the phone, also follow [HTTPS for the phone](#https-for-the-phone).
+- Passkeys need a domain name, so they are not available over the LAN address,
+  with or without HTTPS. Sign in with your password.
+- Only the app port is opened, plus the HTTPS port if you turn it on. The database, Valkey, Mailpit and Vite stay on
   `127.0.0.1`.
 
 When you are done, remove `HUB_BIND_ADDRESS` (or set it back to `127.0.0.1`),
 restore `APP_URL=http://127.0.0.1:8000`, run `docker compose up -d` again and
 delete the firewall rule.
+
+#### HTTPS for the phone
+
+The Compose profile `https` adds a proxy that serves Hub over HTTPS with a
+certificate made on your computer by [mkcert](https://github.com/FiloSottile/mkcert).
+Set up LAN access as above first, then:
+
+1. Install mkcert (`winget install FiloSottile.mkcert` on Windows,
+   `brew install mkcert` on macOS) and create the certificate for your LAN
+   address, from the root of the repository:
+
+   ```sh
+   mkdir .certs
+   mkcert -cert-file .certs/hub.pem -key-file .certs/hub-key.pem 192.168.1.20 127.0.0.1 localhost
+   ```
+
+   Git ignores `.certs/`. Repeat this step when the LAN address changes or the
+   certificate expires. To trust it on the computer as well, run
+   `mkcert -install`.
+
+2. Trust the root certificate on the phone. `mkcert -CAROOT` prints its folder;
+   send **only `rootCA.pem`** to the phone, never `rootCA-key.pem`.
+   - **iPhone:** open the file and install the profile in Settings, then turn it
+     on in Settings → General → About → Certificate Trust Settings.
+   - **Android:** rename the file to `rootCA.crt`, then install it as a CA
+     certificate from the security settings (search for "CA certificate").
+
+3. In `.env`, point `APP_URL` to the HTTPS port and trust the proxy:
+
+   ```dotenv
+   APP_URL=https://192.168.1.20:8443
+   HUB_TRUSTED_PROXIES=https-proxy
+   ```
+
+4. Build the assets and start the stack with the profile:
+
+   ```sh
+   docker compose exec app pnpm build
+   docker compose --profile https up -d
+   ```
+
+5. Open `https://192.168.1.20:8443` on the phone. If it cannot connect, allow
+   inbound TCP on 8443 for the **Private** firewall profile only.
+
+Pages opened through the proxy always use the built assets, so run `pnpm build`
+again after a front-end change.
+
+Whoever holds `rootCA-key.pem` can impersonate any site to a phone that trusts
+the root certificate: never copy or share that file.
+
+When you are done, run `docker compose --profile https stop https-proxy`, empty
+`HUB_TRUSTED_PROXIES`, undo the LAN access as described above and remove the
+root certificate from the phone.
 
 #### Content panel
 

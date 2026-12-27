@@ -78,4 +78,20 @@ return [
 
     'learner_audio_max_kb' => max(1, (int) env('HUB_LEARNER_AUDIO_MAX_KB', 10240)),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Trusted proxies
+    |--------------------------------------------------------------------------
+    |
+    | Comma-separated IP addresses, CIDR ranges or host names whose
+    | X-Forwarded-For and X-Forwarded-Proto headers are believed. Empty trusts
+    | nobody. The HTTPS proxy of compose.yaml is trusted as "https-proxy".
+    |
+    */
+
+    'trusted_proxies' => array_values(array_filter(
+        array_map(trim(...), explode(',', (string) env('HUB_TRUSTED_PROXIES', ''))),
+        static fn (string $entry): bool => $entry !== '',
+    )),
+
 ];
