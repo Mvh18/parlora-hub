@@ -94,9 +94,9 @@ class PracticeController extends Controller
      */
     public function show(#[CurrentUser] User $user, Lesson $lesson): Response
     {
-        // Phase 4: $this->authorize('study', $lesson->unit->level);
-
         $lesson->load('unit.level');
+        $this->authorize('study', $lesson->unit->level);
+
         $practice = new PracticeProgress($user);
         $exercises = $lesson->exercises()->active()->with('passage')->orderBy('position')->get();
         $accuracy = $practice->levelAccuracy($lesson->unit->level);

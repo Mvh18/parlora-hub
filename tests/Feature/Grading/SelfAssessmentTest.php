@@ -1,14 +1,20 @@
 <?php
 
 use App\Enums\AttemptStatus;
+use App\Enums\CefrLevel;
 use App\Models\Exercise;
 use App\Models\ExerciseAttempt;
+use App\Models\Level;
 use App\Models\User;
 
 /*
  * Writing is scored by the learner in two steps: answer, then points per
  * criterion once the rubric and the model answer are on screen.
  */
+
+// A1 exists before any learner registers, so every learner gets it as their
+// `initial` level (spec level-access).
+beforeEach(fn () => Level::factory()->code(CefrLevel::A1)->create());
 
 function writingExercise(): Exercise
 {
