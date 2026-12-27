@@ -82,6 +82,10 @@ Use pnpm only: never npm or yarn, never `package-lock.json` or `yarn.lock`.
   mass-assignable and never sent to the browser; grant it only with
   `php artisan hub:make-admin {email}` (`--revoke` removes it). Gates read
   it (`viewHorizon`, `accessContentPanel`).
+- Levels are opened by hand only with
+  `php artisan hub:unlock-level {email} {level}` (`--revoke` removes a
+  `manual` unlock and refuses earned ones). Every read and write of
+  `level_unlocks` goes through `App\Access\LevelAccess`.
 - `users.learner_ref` is immutable and is the only learner identifier ever
   shared with Parlora Tutor.
 - The navigation lists only sections that exist: a phase adds its item to

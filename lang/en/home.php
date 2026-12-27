@@ -55,4 +55,13 @@ return [
         ],
     ],
 
+    // Under the Level path: why the current level's exam is or is not open yet. :level is the CEFR code.
+    'examNotice' => [
+        // :count is the number of lessons left in the level.
+        'lessons_pending' => '{1} The :level exam unlocks after :count more lesson|[2,*] The :level exam unlocks after :count more lessons',
+        // :accuracy is the learner's current practice accuracy in the level.
+        'accuracy_low' => 'Reach 80% in :level practice to unlock the exam (now :accuracy%)',
+        'ready' => 'The :level exam is ready',
+    ],
+
 ];

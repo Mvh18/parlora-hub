@@ -110,13 +110,15 @@ test('a new learner starts the first lesson and sees the level path', function (
                 ->has('key')
                 ->has('title')
                 ->where('percentage', 0)
-                ->where('state', 'not_started'))
+                ->where('state', 'not_started')
+                ->where('access', ['status' => 'available', 'score' => null]))
             ->has('levels.1', fn (AssertableInertia $level) => $level
                 ->where('code', 'A2')
                 ->has('key')
                 ->has('title')
                 ->where('percentage', null)
-                ->where('state', 'coming_soon')));
+                ->where('state', 'coming_soon')
+                ->where('access', ['status' => 'locked', 'score' => null])));
 });
 
 test('a learner in unit 5 continues there', function () {

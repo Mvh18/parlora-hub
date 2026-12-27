@@ -16,4 +16,10 @@ return [
         'home' => 'Back to Home',
     ],
 
+    // A level's access on Home and in Lessons; :score is the best passing exam score.
+    'status' => [
+        'locked' => 'Locked',
+        'passed' => 'Passed with :score%',
+    ],
+
 ];

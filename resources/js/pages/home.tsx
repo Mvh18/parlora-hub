@@ -10,6 +10,7 @@ export default function Home({
     continueLesson,
     currentUnit,
     levels,
+    examNotice,
 }: HomeProps) {
     const { auth } = usePage().props;
     const { t } = useTrans();
@@ -43,7 +44,7 @@ export default function Home({
                 {hasLessons ? (
                     <>
                         <ContinueCard lesson={continueLesson} />
-                        <LevelPath levels={levels} />
+                        <LevelPath levels={levels} notice={examNotice} />
                     </>
                 ) : (
                     <section

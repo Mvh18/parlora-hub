@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { CircleCheck, CircleDashed } from 'lucide-react';
+import { CircleCheck, CircleDashed, Lock } from 'lucide-react';
 import { useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { useTrans } from '@/hooks/use-trans';
@@ -102,12 +102,20 @@ function unitAnchor(key: string): string {
     return `unit-${key}`;
 }
 
+/**
+ * One level with its units. A locked level keeps its titles visible under a
+ * "Locked" badge, without progress, links or lesson status.
+ */
 function LevelSection({ level }: { level: CourseLevel }) {
     const { t } = useTrans();
     const headingId = `level-${level.key}`;
 
     return (
-        <section aria-labelledby={headingId} className="flex flex-col gap-4">
+        <section
+            aria-labelledby={headingId}
+            data-locked={level.locked}
+            className="flex flex-col gap-4"
+        >
             <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <h2
@@ -119,37 +127,50 @@ function LevelSection({ level }: { level: CourseLevel }) {
                             title: level.title,
                         })}
                     </h2>
-                    <span className="text-body-sm font-semibold text-ink-secondary">
-                        {t('lessons.percentage', {
-                            percentage: level.percentage,
-                        })}
-                    </span>
+                    {level.locked ? (
+                        <Badge variant="outline" className="gap-1.5">
+                            <Lock aria-hidden="true" className="size-3.5" />
+                            {t('levels.status.locked')}
+                        </Badge>
+                    ) : (
+                        <span className="text-body-sm font-semibold text-ink-secondary">
+                            {t('lessons.percentage', {
+                                percentage: level.percentage,
+                            })}
+                        </span>
+                    )}
                 </div>
-                <div
-                    role="progressbar"
-                    aria-labelledby={headingId}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={level.percentage}
-                    className="h-2 overflow-hidden rounded-pill bg-accent-tint"
-                >
+                {!level.locked && (
                     <div
-                        className="h-full rounded-pill bg-accent-strong"
-                        style={{ width: `${level.percentage}%` }}
-                    />
-                </div>
+                        role="progressbar"
+                        aria-labelledby={headingId}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={level.percentage}
+                        className="h-2 overflow-hidden rounded-pill bg-accent-tint"
+                    >
+                        <div
+                            className="h-full rounded-pill bg-accent-strong"
+                            style={{ width: `${level.percentage}%` }}
+                        />
+                    </div>
+                )}
             </div>
 
             <ol className="grid gap-4 lg:grid-cols-2">
                 {level.units.map((unit) => (
-                    <UnitCard key={unit.key} unit={unit} />
+                    <UnitCard
+                        key={unit.key}
+                        unit={unit}
+                        locked={level.locked}
+                    />
                 ))}
             </ol>
         </section>
     );
 }
 
-function UnitCard({ unit }: { unit: UnitSummary }) {
+function UnitCard({ unit, locked }: { unit: UnitSummary; locked: boolean }) {
     const { t } = useTrans();
     const headingId = unitAnchor(unit.key);
 
@@ -168,15 +189,39 @@ function UnitCard({ unit }: { unit: UnitSummary }) {
             </h3>
             <ul className="mt-3 flex flex-col divide-y divide-divider">
                 {unit.lessons.map((lesson) => (
-                    <LessonRow key={lesson.key} lesson={lesson} />
+                    <LessonRow
+                        key={lesson.key}
+                        lesson={lesson}
+                        locked={locked}
+                    />
                 ))}
             </ul>
         </li>
     );
 }
 
-function LessonRow({ lesson }: { lesson: LessonSummary }) {
+function LessonRow({
+    lesson,
+    locked,
+}: {
+    lesson: LessonSummary;
+    locked: boolean;
+}) {
     const { t } = useTrans();
+    const type = (
+        <Badge variant="secondary">{t(`lessons.type.${lesson.type}`)}</Badge>
+    );
+
+    if (locked) {
+        return (
+            <li className="flex min-h-11 items-center gap-3 py-2">
+                <span className="min-w-0 flex-1 text-body-sm text-ink-muted">
+                    {lesson.title}
+                </span>
+                {type}
+            </li>
+        );
+    }
 
     return (
         <li data-status={lesson.status} className="flex min-h-11 items-stretch">
@@ -188,9 +233,7 @@ function LessonRow({ lesson }: { lesson: LessonSummary }) {
                 <span className="min-w-0 flex-1 text-body-sm text-ink">
                     {lesson.title}
                 </span>
-                <Badge variant="secondary">
-                    {t(`lessons.type.${lesson.type}`)}
-                </Badge>
+                {type}
             </Link>
         </li>
     );

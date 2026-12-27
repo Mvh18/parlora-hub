@@ -59,6 +59,7 @@ test('it renders the lessons index page', function () {
                 ->has('title')
                 ->where('percentage', 0)
                 ->where('state', 'not_started')
+                ->where('locked', false)
                 ->has('units', 1)
                 ->has('units.0', fn (AssertableInertia $unit) => $unit
                     ->where('key', 'a1.u01')
@@ -181,4 +182,40 @@ test('the index runs a fixed number of queries', function () {
     $this->get(route('lessons.index'))->assertOk();
 
     expect(count(DB::getQueryLog()))->toBe($small);
+});
+
+/*
+ * Spec lesson-study, "Lessons index": a locked level is still listed, with
+ * its units and lesson titles, and marked locked; the page shows them
+ * without links.
+ */
+
+test('a locked level is listed with locked true and an unlocked one with false', function () {
+    Level::factory()->code(CefrLevel::A1)->create();
+    $user = User::factory()->create();
+    studyLesson('A1');
+    studyLesson('A2');
+
+    $levels = lessonsIndexProps($user)['levels'];
+
+    expect(array_column($levels, 'locked', 'code'))->toBe(['A1' => false, 'A2' => true])
+        ->and($levels[1]['units'][0]['lessons'][0]['key'])->toBe('a2.u01.l01');
+});
+
+test('a manual unlock opens the level in the index', function () {
+    Level::factory()->code(CefrLevel::A1)->create();
+    $user = User::factory()->create();
+    studyLesson('A1');
+    unlockLevel($user, studyLesson('A2')->unit->level);
+
+    expect(array_column(lessonsIndexProps($user)['levels'], 'locked', 'code'))->toBe(['A1' => false, 'A2' => false]);
+});
+
+test('coming-soon levels are never marked locked', function () {
+    Level::factory()->code(CefrLevel::A1)->create();
+    $user = User::factory()->create();
+    studyLesson('A1');
+    Level::factory()->code(CefrLevel::A2)->create();
+
+    expect(lessonsIndexProps($user)['comingSoon'][0])->not->toHaveKey('locked');
 });
