@@ -11,7 +11,8 @@ COPY --from=mlocati/php-extension-installer:2@sha256:4fd45396c16685266d32bf147a2
     /usr/bin/install-php-extensions /usr/local/bin/
 
 # pcntl and posix let Horizon supervise its workers; intl is required by Filament.
-RUN install-php-extensions pdo_pgsql redis pcntl zip intl
+# redis is pinned: phpredis 6.4.0 enables phpser by default and does not build here.
+RUN install-php-extensions pdo_pgsql redis-6.3.0 pcntl zip intl
 
 # Upload limits large enough for the biggest speaking recording.
 COPY docker/php/uploads.ini "$PHP_INI_DIR/conf.d/zz-hub-uploads.ini"
