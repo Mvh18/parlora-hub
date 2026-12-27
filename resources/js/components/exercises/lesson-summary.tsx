@@ -2,7 +2,11 @@ import { Link, router } from '@inertiajs/react';
 import { CircleCheck, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import type { Ref } from 'react';
-import { lessonFigures, segmentState } from '@/components/exercises/results';
+import {
+    lessonFigures,
+    segmentState,
+    stateLine,
+} from '@/components/exercises/results';
 import { Button } from '@/components/ui/button';
 import { useTrans } from '@/hooks/use-trans';
 import { cn } from '@/lib/utils';
@@ -139,9 +143,12 @@ export function LessonSummary({
                                         data-state={state}
                                         className="text-body-sm text-ink-secondary"
                                     >
-                                        {t(`practice.player.state.${state}`, {
-                                            score: result?.score ?? 0,
-                                        })}
+                                        {t(
+                                            `practice.player.state.${stateLine(result)}`,
+                                            {
+                                                score: result?.score ?? 0,
+                                            },
+                                        )}
                                     </span>
                                     <Button
                                         type="button"
