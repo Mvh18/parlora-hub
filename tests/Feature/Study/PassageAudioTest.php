@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\Exam;
 use App\Models\ExamQuestion;
+use App\Models\ExamSection;
 use App\Models\Exercise;
 use App\Models\Passage;
 use App\Models\User;
@@ -104,10 +106,14 @@ test('a passage used only by a locked level is 403', function () {
 });
 
 test('a passage used only by an exam is 403', function () {
-    studyLesson('A1');
+    // On the lesson's own level: a level of its own gets a random code and may clash with A1.
+    $exam = Exam::factory()->forLevel(studyLesson('A1')->unit->level)->create();
     Storage::disk('content-audio')->put('a1/exam/listening.mp3', 'a');
     $passage = Passage::factory()->listening()->create(['key' => 'a1.exam.listening', 'audio_path' => 'a1/exam/listening.mp3']);
-    ExamQuestion::factory()->create(['passage_id' => $passage->id]);
+    ExamQuestion::factory()->create([
+        'exam_section_id' => ExamSection::factory()->state(['exam_id' => $exam->id]),
+        'passage_id' => $passage->id,
+    ]);
 
     $this->actingAs(User::factory()->create())
         ->get(route('passages.audio', 'a1.exam.listening'))
