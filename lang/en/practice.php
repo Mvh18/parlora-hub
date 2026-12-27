@@ -136,6 +136,13 @@ return [
             'no_audio_body' => 'Skip this dictation for now: it does not count until its audio arrives.',
             'heard' => 'Word by word',
         ],
+        'writing' => [
+            'input' => 'Your text',
+            // :count words typed; :min and :max are the range the task asks for.
+            'inside' => ':count words, within :min to :max.',
+            'short' => ':count words: write at least :min.',
+            'long' => ':count words: write at most :max.',
+        ],
     ],
 
     'passage' => [

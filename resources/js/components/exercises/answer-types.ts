@@ -5,6 +5,7 @@ import { MultipleChoiceAnswer } from '@/components/exercises/multiple-choice';
 import { MatchingAnswer } from '@/components/exercises/matching';
 import { ReorderAnswer } from '@/components/exercises/reorder';
 import { TransformationAnswer } from '@/components/exercises/transformation';
+import { WritingAnswer } from '@/components/exercises/writing';
 import type {
     ExerciseAnswerMap,
     ExerciseContentMap,
@@ -79,6 +80,11 @@ export const answerTypes: { [T in ExerciseType]?: AnswerDefinition<T> } = {
     },
     dictation: {
         Component: DictationAnswer,
+        empty: () => ({ text: '' }),
+        isComplete: (_content, value) => filled(value.text),
+    },
+    writing: {
+        Component: WritingAnswer,
         empty: () => ({ text: '' }),
         isComplete: (_content, value) => filled(value.text),
     },

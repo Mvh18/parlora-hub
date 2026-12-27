@@ -11,7 +11,7 @@ import {
     multipleChoice,
     practiceProps,
     transformation,
-    writing,
+    speaking,
 } from '@/test/exercises';
 
 vi.mock('@inertiajs/react', () => import('@/test/inertia'));
@@ -261,7 +261,7 @@ describe('answering', () => {
 
     it('shows the coming-soon state with Skip for a type without its component', () => {
         render(
-            <ExercisePlayer {...practiceProps({ exercises: [writing()] })} />,
+            <ExercisePlayer {...practiceProps({ exercises: [speaking()] })} />,
         );
 
         expect(

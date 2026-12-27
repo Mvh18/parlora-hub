@@ -123,7 +123,6 @@ export function matching(
     };
 }
 
-/** A type whose component a later group adds: it still shows the placeholder. */
 export function writing(overrides: Partial<Of<'writing'>> = {}): Of<'writing'> {
     return {
         ...base,
@@ -138,6 +137,27 @@ export function writing(overrides: Partial<Of<'writing'>> = {}): Of<'writing'> {
             rubric: [],
         },
         position: 7,
+        ...overrides,
+    };
+}
+
+/** A type whose component a later group adds: it still shows the placeholder. */
+export function speaking(
+    overrides: Partial<Of<'speaking'>> = {},
+): Of<'speaking'> {
+    return {
+        ...base,
+        skill: 'speaking',
+        key: 'a1.u01.l01.e08',
+        type: 'speaking',
+        prompt: 'Say hello.',
+        content: {
+            task: 'Introduce yourself in three sentences.',
+            prep_seconds: 30,
+            max_seconds: 60,
+            rubric: [],
+        },
+        position: 8,
         ...overrides,
     };
 }

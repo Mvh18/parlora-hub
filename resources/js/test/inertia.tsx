@@ -254,6 +254,12 @@ export const page = {
                             'Skip this dictation for now: it does not count until its audio arrives.',
                         heard: 'Word by word',
                     },
+                    writing: {
+                        input: 'Your text',
+                        inside: ':count words, within :min to :max.',
+                        short: ':count words: write at least :min.',
+                        long: ':count words: write at most :max.',
+                    },
                 },
                 passage: {
                     reading: 'Reading: :title',
