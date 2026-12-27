@@ -15,6 +15,7 @@ import {
     multipleChoice,
     reorder,
     transformation,
+    writing,
 } from '@/test/exercises';
 import type { ExerciseType, GradedResult } from '@/types';
 
@@ -62,12 +63,13 @@ function Harness<T extends ExerciseType>({
 const complete = () => screen.getByTestId('complete').textContent;
 
 describe('the registry', () => {
-    it('has a component for the four core types only', () => {
+    it('has a component for the types that exist', () => {
         expect(answerTypeOf(multipleChoice())).toBeDefined();
         expect(answerTypeOf(fillGap())).toBeDefined();
         expect(answerTypeOf(transformation())).toBeDefined();
         expect(answerTypeOf(dictation())).toBeDefined();
-        expect(answerTypeOf(reorder())).toBeUndefined();
+        expect(answerTypeOf(reorder())).toBeDefined();
+        expect(answerTypeOf(writing())).toBeUndefined();
     });
 
     it('counts words', () => {
