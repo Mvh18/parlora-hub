@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button';
 import { useExerciseAttempt } from '@/hooks/use-exercise-attempt';
 import type { AttemptOutcome } from '@/hooks/use-exercise-attempt';
 import { useTrans } from '@/hooks/use-trans';
+import { audio as attemptAudio } from '@/routes/exercise-attempts';
 import { index as practiceIndex } from '@/routes/practice';
 import type {
     AttemptError,
@@ -133,6 +134,7 @@ export function ExercisePlayer(props: PracticeShowProps) {
                             : (passages[exercise.passage] ?? null)
                     }
                     audioUrl={audio[exercise.key] ?? null}
+                    audioMaxKb={props.learnerAudioMaxKb}
                     answerable={isAnswerable(exercise, audio)}
                     isLast={(current ?? 0) + 1 >= exercises.length}
                     focusOnMount={focusOnOpen}
@@ -160,6 +162,7 @@ function ExerciseCard({
     lastResult,
     passage,
     audioUrl,
+    audioMaxKb,
     answerable,
     isLast,
     focusOnMount,
@@ -174,6 +177,7 @@ function ExerciseCard({
     lastResult: LastResult | undefined;
     passage: PracticePassage | null;
     audioUrl: string | null;
+    audioMaxKb: number;
     answerable: boolean;
     isLast: boolean;
     focusOnMount: boolean;
@@ -186,11 +190,11 @@ function ExerciseCard({
     const { auth } = usePage().props;
     const { submit, selfAssess, resume, processing } = useExerciseAttempt();
     // Typed loosely here: each answer component narrows it to its own type.
-    const definition = answerTypeOf(exercise) as
-        | AnswerDefinition<ExerciseType>
-        | undefined;
+    const definition = answerTypeOf(
+        exercise,
+    ) as unknown as AnswerDefinition<ExerciseType>;
     const [answer, setAnswer] = useState(() =>
-        definition?.empty(exercise.content as never),
+        definition.empty(exercise.content as never),
     );
     const [graded, setGraded] = useState<GradedResult | null>(null);
     const [error, setError] = useState<AttemptError | null>(null);
@@ -221,10 +225,8 @@ function ExerciseCard({
         }
     }, [graded, scored, step, pendingId]);
 
-    const canAnswer =
-        answerable && definition !== undefined && answer !== undefined;
     const complete =
-        canAnswer &&
+        answerable &&
         definition.isComplete(exercise.content as never, answer as never);
 
     const fail = (failure: AttemptError) => {
@@ -317,7 +319,7 @@ function ExerciseCard({
         }
     };
 
-    const Answer = definition?.Component;
+    const Answer = definition.Component;
     const scoring = step !== null || pendingId !== undefined;
     const finished = graded !== null || scored !== null;
 
@@ -372,6 +374,11 @@ function ExerciseCard({
                 <SelfAssessment
                     task={exercise.content.task}
                     answer={writtenText(answer)}
+                    recordingUrl={
+                        exercise.type === 'speaking'
+                            ? attemptAudio.url(step.attempt.id)
+                            : null
+                    }
                     step={step}
                     points={points}
                     onChange={(value) => {
@@ -389,8 +396,6 @@ function ExerciseCard({
                         {t('practice.assessment.loading')}
                     </p>
                 )
-            ) : Answer === undefined || answer === undefined ? (
-                <UnavailableExercise />
             ) : (
                 <Answer
                     exercise={exercise as never}
@@ -402,6 +407,7 @@ function ExerciseCard({
                     result={graded}
                     labelledBy={promptId}
                     audioUrl={audioUrl}
+                    audioMaxKb={audioMaxKb}
                 />
             )}
 
@@ -464,14 +470,16 @@ function ExerciseCard({
                                 {t('practice.assessment.save')}
                             </Button>
                         )}
-                        {canAnswer && !scoring && (
+                        {answerable && !scoring && (
                             <Button
                                 type="button"
                                 size="lg"
                                 disabled={!complete || processing}
                                 onClick={check}
                             >
-                                {t('practice.player.check')}
+                                {exercise.type === 'speaking'
+                                    ? t('practice.answer.speaking.send')
+                                    : t('practice.player.check')}
                             </Button>
                         )}
                     </>

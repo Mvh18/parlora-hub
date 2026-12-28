@@ -27,6 +27,7 @@ function Harness({ result = null }: { result?: GradedResult | null }) {
                 result={result}
                 labelledBy="prompt"
                 audioUrl={null}
+                audioMaxKb={10240}
             />
             <output data-testid="complete">
                 {String(definition.isComplete(exercise.content, value))}

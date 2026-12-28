@@ -80,10 +80,6 @@ return [
         'try_again' => 'Try again',
         'continue' => 'Continue',
         'summary' => 'See summary',
-        'unavailable' => [
-            'title' => 'This kind of exercise is coming soon',
-            'body' => 'You can skip it for now and come back later.',
-        ],
     ],
 
     'feedback' => [
@@ -165,6 +161,43 @@ return [
             'inside' => ':count words, within :min to :max.',
             'short' => ':count words: write at least :min.',
             'long' => ':count words: write at most :max.',
+        ],
+        'speaking' => [
+            'preparing' => "Get ready: think about what you'll say",
+            'ready' => 'Ready when you are',
+            'start_now' => 'Start recording now',
+            'start' => 'Start recording',
+            // :max is the time limit, as m:ss.
+            'limit' => 'Up to :max. Hub asks for your microphone when you start.',
+            'requesting' => 'Waiting for your microphone…',
+            'recording' => 'Recording',
+            // :elapsed is the time recorded so far, as m:ss.
+            'elapsed' => ':elapsed / :max',
+            'auto_stop' => 'Recording stops by itself at :max.',
+            'stop' => 'Stop recording',
+            'cancel' => 'Cancel',
+            // :time is the recording's length, as m:ss.
+            'review' => 'Your recording · :time',
+            'player' => 'Your recording',
+            'review_hint' => "Listen back before you send it. Next you'll compare it with a model answer and score yourself.",
+            'again' => 'Record again',
+            'send' => 'Send recording',
+            'too_large' => [
+                'title' => 'This recording is too large',
+                'body' => 'It was not sent. Record a shorter one.',
+            ],
+            'denied' => [
+                'title' => "Hub can't use your microphone",
+                'body' => 'Allow microphone access for this site in your browser settings, then start recording again. You can also skip this exercise.',
+            ],
+            'failed' => [
+                'title' => "We couldn't record your voice",
+                'body' => 'Check that a microphone is connected and that no other app is using it, then start recording again. You can also skip this exercise.',
+            ],
+            'unsupported' => [
+                'title' => "This browser can't record here",
+                'body' => 'Recording needs an up-to-date browser and a secure (HTTPS) address. You can skip this exercise.',
+            ],
         ],
     ],
 

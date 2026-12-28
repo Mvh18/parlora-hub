@@ -4,6 +4,7 @@ import { FillGapAnswer, gapIds } from '@/components/exercises/fill-gap';
 import { MultipleChoiceAnswer } from '@/components/exercises/multiple-choice';
 import { MatchingAnswer } from '@/components/exercises/matching';
 import { ReorderAnswer } from '@/components/exercises/reorder';
+import { SpeakingAnswer } from '@/components/exercises/speaking';
 import { TransformationAnswer } from '@/components/exercises/transformation';
 import { WritingAnswer } from '@/components/exercises/writing';
 import type {
@@ -25,6 +26,8 @@ export type AnswerProps<T extends ExerciseType> = {
     labelledBy: string;
     /** The dictation's audio URL; null for every other type. */
     audioUrl: string | null;
+    /** The largest recording the server accepts, in kilobytes. */
+    audioMaxKb: number;
 };
 
 export type AnswerDefinition<T extends ExerciseType> = {
@@ -39,11 +42,8 @@ export type AnswerDefinition<T extends ExerciseType> = {
 
 const filled = (text: string) => text.trim() !== '';
 
-/**
- * The answer components that exist. A type missing here shows the "coming
- * soon" state with Skip until its own group adds it.
- */
-export const answerTypes: { [T in ExerciseType]?: AnswerDefinition<T> } = {
+/** The answer component of every exercise type. */
+export const answerTypes: { [T in ExerciseType]: AnswerDefinition<T> } = {
     multiple_choice: {
         Component: MultipleChoiceAnswer,
         empty: () => ({ selected: [] }),
@@ -88,13 +88,18 @@ export const answerTypes: { [T in ExerciseType]?: AnswerDefinition<T> } = {
         empty: () => ({ text: '' }),
         isComplete: (_content, value) => filled(value.text),
     },
+    speaking: {
+        Component: SpeakingAnswer,
+        empty: () => ({ audio: null }),
+        isComplete: (_content, value) => value.audio !== null,
+    },
 };
 
 /** The definition for an exercise's type, typed to that exercise. */
 export function answerTypeOf<T extends ExerciseType>(
     exercise: Extract<LearnerExercise, { type: T }>,
-): AnswerDefinition<T> | undefined {
-    return answerTypes[exercise.type as T] as AnswerDefinition<T> | undefined;
+): AnswerDefinition<T> {
+    return answerTypes[exercise.type as T];
 }
 
 /** Whitespace-separated words, as the server counts them. */
