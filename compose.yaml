@@ -1,10 +1,10 @@
 # Local runtime (ADR 0002). Start everything with `docker compose up -d` and
 # open http://127.0.0.1:8000. Every port is published on 127.0.0.1 only, except
-# the app port, whose host address is HUB_BIND_ADDRESS (127.0.0.1 unless you
-# opt in to LAN access, see CONTRIBUTING). The host ports come from APP_PORT,
-# VITE_PORT and FORWARD_* in .env. The app
-# reaches the other services by name (DB_HOST=postgres, ...), so .env holds
-# the in-network hosts and ports.
+# the app port and the opt-in HTTPS port, whose host address is
+# HUB_BIND_ADDRESS (127.0.0.1 unless you opt in to LAN access, see
+# CONTRIBUTING). The host ports come from APP_PORT, HUB_HTTPS_PORT, VITE_PORT
+# and FORWARD_* in .env. The app reaches the other services by name
+# (DB_HOST=postgres, ...), so .env holds the in-network hosts and ports.
 name: parlora-hub
 
 services:
@@ -96,6 +96,35 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Opt-in HTTPS for a phone on the LAN: started only with
+  # `docker compose --profile https up -d` (see CONTRIBUTING). It needs the
+  # mkcert certificate in .certs/, which is never committed.
+  https-proxy:
+    profiles: [https]
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports:
+      - ${HUB_BIND_ADDRESS:-127.0.0.1}:${HUB_HTTPS_PORT:-8443}:8443
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./.certs:/certs:ro
+    depends_on:
+      - app
+    healthcheck:
+      test:
+        [
+          CMD,
+          wget,
+          --quiet,
+          --no-check-certificate,
+          --output-document=/dev/null,
+          https://127.0.0.1:8443/up,
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 600s
+      start_interval: 5s
 
 volumes:
   vendor:

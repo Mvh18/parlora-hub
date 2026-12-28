@@ -66,15 +66,16 @@ test('every compose service has a healthcheck', function () {
 });
 
 const APP_PORT_BINDING = '${HUB_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8000}:8000';
+const HTTPS_PORT_BINDING = '${HUB_BIND_ADDRESS:-127.0.0.1}:${HUB_HTTPS_PORT:-8443}:8443';
 
-test('every published port is bound to 127.0.0.1 except the app port, which can opt in to a LAN address', function () {
+test('every published port is bound to 127.0.0.1 except the app and HTTPS ports, which can opt in to a LAN address', function () {
     $ports = collect(composeFile()['services'])->flatMap(fn (array $service) => $service['ports'] ?? []);
 
     expect($ports)->not->toBeEmpty();
 
     [$app, $others] = $ports->partition(fn (string $port) => str_starts_with($port, '${HUB_BIND_ADDRESS:-127.0.0.1}:'));
 
-    expect($app->values()->all())->toBe([APP_PORT_BINDING]);
+    expect($app->values()->all())->toBe([APP_PORT_BINDING, HTTPS_PORT_BINDING]);
 
     $others->each(fn (string $port) => expect($port)->toStartWith('127.0.0.1:'));
 });
@@ -93,6 +94,25 @@ test('every host port is overridable from .env with the documented default', fun
         expect($env)->toHaveKey($matches[1])
             ->and($env[$matches[1]])->toBe($matches[2]);
     });
+});
+
+test('the HTTPS proxy is the only service behind a profile', function () {
+    $optIn = collect(composeFile()['services'])->filter(fn (array $service) => isset($service['profiles']));
+
+    expect($optIn->keys()->all())->toBe(['https-proxy'])
+        ->and($optIn['https-proxy']['profiles'])->toBe(['https'])
+        ->and($optIn['https-proxy']['image'])->toMatch('/@sha256:[0-9a-f]{64}$/')
+        ->and(envExample()['HUB_TRUSTED_PROXIES'])->toBe('');
+});
+
+test('the HTTPS certificate is ignored by Git and stays out of the image', function () {
+    $ignored = file(base_path('.gitignore'), FILE_IGNORE_NEW_LINES) ?: [];
+    $context = file(base_path('.dockerignore'), FILE_IGNORE_NEW_LINES) ?: [];
+
+    expect(composeFile()['services']['https-proxy']['volumes'])->toContain('./.certs:/certs:ro')
+        ->and($ignored)->toContain('/.certs/')
+        ->and($context)->toContain('*')
+        ->and($context)->not->toContain('!.certs/');
 });
 
 test('HUB_BIND_ADDRESS defaults to loopback in .env.example', function () {
