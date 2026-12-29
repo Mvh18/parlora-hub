@@ -13,11 +13,13 @@ vi.mock('@inertiajs/react', () => import('@/test/inertia'));
 
 function Harness({
     answer = 'I am Ana.',
+    recordingUrl = null,
     saved = false,
     locale = 'en',
     initial = {},
 }: {
     answer?: string | null;
+    recordingUrl?: string | null;
     saved?: boolean;
     locale?: string;
     initial?: RubricPoints;
@@ -28,6 +30,7 @@ function Harness({
         <SelfAssessment
             task="Introduce yourself."
             answer={answer}
+            recordingUrl={recordingUrl}
             step={assessmentStep()}
             points={points}
             onChange={setPoints}
@@ -49,6 +52,19 @@ describe('self-assessment', () => {
         expect(
             screen.getByRole('region', { name: 'Model answer' }),
         ).toHaveTextContent('Hi! My name is Carla.');
+    });
+
+    it('plays a recording as the answer', () => {
+        render(
+            <Harness answer={null} recordingUrl="/exercise-attempts/8/audio" />,
+        );
+
+        const answer = screen.getByRole('region', { name: 'Your answer' });
+        expect(within(answer).getByLabelText('Your recording')).toHaveAttribute(
+            'src',
+            '/exercise-attempts/8/audio',
+        );
+        expect(answer).not.toHaveTextContent('Your answer is saved');
     });
 
     it('says the answer is saved when a pending one is resumed', () => {

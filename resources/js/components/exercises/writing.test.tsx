@@ -34,6 +34,7 @@ function Harness({ onChange }: { onChange?: (text: string) => void }) {
                 result={null}
                 labelledBy="prompt"
                 audioUrl={null}
+                audioMaxKb={10240}
             />
         </>
     );
@@ -72,7 +73,7 @@ describe('writing', () => {
     });
 
     it('is complete with any text, whatever its length', () => {
-        const isComplete = answerTypeOf(exercise)!.isComplete;
+        const isComplete = answerTypeOf(exercise).isComplete;
 
         expect(isComplete(exercise.content, { text: ' \n ' })).toBe(false);
         expect(isComplete(exercise.content, { text: words(3) })).toBe(true);

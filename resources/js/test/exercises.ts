@@ -146,7 +146,6 @@ export function writing(overrides: Partial<Of<'writing'>> = {}): Of<'writing'> {
     };
 }
 
-/** A type whose component a later group adds: it still shows the placeholder. */
 export function speaking(
     overrides: Partial<Of<'speaking'>> = {},
 ): Of<'speaking'> {

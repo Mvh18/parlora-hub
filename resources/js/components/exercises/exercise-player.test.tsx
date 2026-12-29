@@ -1,5 +1,12 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
 import {
     ExercisePlayer,
     firstOpen,
@@ -15,6 +22,7 @@ import {
     speaking,
     writing,
 } from '@/test/exercises';
+import { installRecorder } from '@/test/recorder';
 
 vi.mock('@inertiajs/react', () => import('@/test/inertia'));
 
@@ -261,22 +269,6 @@ describe('answering', () => {
         expect(
             screen.getByRole('heading', { name: 'Lesson summary' }),
         ).toHaveFocus();
-    });
-
-    it('shows the coming-soon state with Skip for a type without its component', () => {
-        render(
-            <ExercisePlayer {...practiceProps({ exercises: [speaking()] })} />,
-        );
-
-        expect(
-            screen.getByText('This kind of exercise is coming soon'),
-        ).toBeInTheDocument();
-        expect(
-            screen.queryByRole('button', { name: 'Check' }),
-        ).not.toBeInTheDocument();
-        expect(
-            screen.getByRole('button', { name: 'Skip' }),
-        ).toBeInTheDocument();
     });
 
     it('lets a dictation without audio be skipped only', () => {
@@ -628,5 +620,120 @@ describe('self-assessment', () => {
             '',
         );
         expect(attempt.resume).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('speaking', () => {
+    let browser: ReturnType<typeof installRecorder>;
+
+    beforeEach(() => {
+        browser = installRecorder();
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    const button = (name: string) => screen.getByRole('button', { name });
+
+    it('sends the recording and scores it against the model', async () => {
+        attempt.submit.mockResolvedValue({ ok: true, value: assessmentStep() });
+        const exercise = speaking();
+        render(
+            <ExercisePlayer {...practiceProps({ exercises: [exercise] })} />,
+        );
+
+        expect(button('Send recording')).toBeDisabled();
+
+        await click(button('Start recording now'));
+        await click(button('Stop recording'));
+        await click(button('Send recording'));
+
+        expect(attempt.submit).toHaveBeenCalledExactlyOnceWith(exercise, {
+            audio: expect.any(Blob),
+        });
+        expect(
+            screen.getByRole('heading', { name: 'Score your answer' }),
+        ).toHaveFocus();
+        expect(screen.getByLabelText('Your recording')).toHaveAttribute(
+            'src',
+            '/exercise-attempts/8/audio',
+        );
+    });
+
+    it('keeps the recording when sending fails', async () => {
+        attempt.submit.mockResolvedValue({
+            ok: false,
+            error: { kind: 'network' },
+        });
+        render(
+            <ExercisePlayer {...practiceProps({ exercises: [speaking()] })} />,
+        );
+
+        await click(button('Start recording now'));
+        await click(button('Stop recording'));
+        await click(button('Send recording'));
+        await click(button('Retry'));
+
+        expect(attempt.submit).toHaveBeenCalledTimes(2);
+        expect(screen.getByLabelText('Your recording')).toBeInTheDocument();
+    });
+
+    it('never sends a recording over the size limit', async () => {
+        render(
+            <ExercisePlayer
+                {...practiceProps({
+                    exercises: [speaking()],
+                    learnerAudioMaxKb: 0,
+                })}
+            />,
+        );
+
+        await click(button('Start recording now'));
+        await click(button('Stop recording'));
+
+        expect(screen.getByRole('alert')).toHaveTextContent(
+            'This recording is too large',
+        );
+        expect(button('Send recording')).toBeDisabled();
+        expect(attempt.submit).not.toHaveBeenCalled();
+    });
+
+    it('turns the microphone off on Skip', async () => {
+        render(
+            <ExercisePlayer {...practiceProps({ exercises: [speaking()] })} />,
+        );
+
+        await click(button('Start recording now'));
+        await click(button('Skip'));
+
+        expect(browser.track.stop).toHaveBeenCalled();
+        expect(attempt.submit).not.toHaveBeenCalled();
+    });
+
+    it('plays the stored recording of a pending score', async () => {
+        attempt.resume.mockResolvedValue({ ok: true, value: assessmentStep() });
+        render(
+            <ExercisePlayer
+                {...practiceProps({
+                    exercises: [speaking()],
+                    results: {
+                        'a1.u01.l01.e08': {
+                            status: 'awaiting_self_assessment',
+                            score: null,
+                            isCorrect: null,
+                            attemptId: 8,
+                        },
+                    },
+                })}
+            />,
+        );
+
+        await click(button('Exercise 1: score pending'));
+
+        expect(attempt.resume).toHaveBeenCalledWith(8);
+        expect(screen.getByLabelText('Your recording')).toHaveAttribute(
+            'src',
+            '/exercise-attempts/8/audio',
+        );
+        expect(browser.getUserMedia).not.toHaveBeenCalled();
     });
 });

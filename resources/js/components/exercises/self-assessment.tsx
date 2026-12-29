@@ -1,6 +1,6 @@
 import { CircleCheck } from 'lucide-react';
 import { useId } from 'react';
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Markdown } from '@/components/markdown';
 import { useTrans } from '@/hooks/use-trans';
 import type { RubricCriterion, SelfAssessmentStep } from '@/types';
@@ -36,6 +36,7 @@ export function rubricTotal(
 export function SelfAssessment({
     task,
     answer,
+    recordingUrl,
     step,
     points,
     onChange,
@@ -47,6 +48,8 @@ export function SelfAssessment({
     task: string;
     /** Null when a pending attempt is resumed: the server keeps the answer. */
     answer: string | null;
+    /** The stored recording of a speaking answer, played instead of a text. */
+    recordingUrl: string | null;
     step: SelfAssessmentStep;
     points: RubricPoints;
     onChange: (points: RubricPoints) => void;
@@ -64,13 +67,25 @@ export function SelfAssessment({
             <p className="text-body-lg whitespace-pre-line text-ink">{task}</p>
 
             <div className="grid gap-4 md:grid-cols-2">
-                <TextColumn title={t('practice.assessment.answer')}>
-                    {answer ?? t('practice.assessment.answer_saved')}
-                </TextColumn>
+                <Column title={t('practice.assessment.answer')}>
+                    {recordingUrl !== null ? (
+                        <audio
+                            controls
+                            preload="none"
+                            src={recordingUrl}
+                            aria-label={t('practice.answer.speaking.player')}
+                            className="w-full"
+                        />
+                    ) : (
+                        <ColumnText>
+                            {answer ?? t('practice.assessment.answer_saved')}
+                        </ColumnText>
+                    )}
+                </Column>
                 {step.model_answer !== null && (
-                    <TextColumn title={t('practice.assessment.model')}>
-                        {step.model_answer}
-                    </TextColumn>
+                    <Column title={t('practice.assessment.model')}>
+                        <ColumnText>{step.model_answer}</ColumnText>
+                    </Column>
                 )}
             </div>
 
@@ -136,7 +151,7 @@ export function SelfAssessment({
     );
 }
 
-function TextColumn({ title, children }: { title: string; children: string }) {
+function Column({ title, children }: { title: string; children: ReactNode }) {
     const id = useId();
 
     return (
@@ -147,10 +162,16 @@ function TextColumn({ title, children }: { title: string; children: string }) {
             <h3 id={id} className="text-body-sm font-semibold text-ink">
                 {title}
             </h3>
-            <p className="text-body break-words whitespace-pre-line text-ink">
-                {children}
-            </p>
+            {children}
         </section>
+    );
+}
+
+function ColumnText({ children }: { children: string }) {
+    return (
+        <p className="text-body break-words whitespace-pre-line text-ink">
+            {children}
+        </p>
     );
 }
 

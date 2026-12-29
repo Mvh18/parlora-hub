@@ -12,6 +12,7 @@ import {
     dictation,
     fillGap,
     graded,
+    matching,
     multipleChoice,
     reorder,
     transformation,
@@ -32,7 +33,7 @@ function Harness<T extends ExerciseType>({
     result?: GradedResult | null;
     audioUrl?: string | null;
 }) {
-    const definition = answerTypes[exercise.type as T]!;
+    const definition = answerTypes[exercise.type as T];
     const [value, setValue] = useState(() =>
         definition.empty(exercise.content as never),
     );
@@ -48,6 +49,7 @@ function Harness<T extends ExerciseType>({
                 result={result}
                 labelledBy="prompt"
                 audioUrl={audioUrl}
+                audioMaxKb={10240}
             />
             <output data-testid="complete">
                 {String(
@@ -64,14 +66,15 @@ function Harness<T extends ExerciseType>({
 const complete = () => screen.getByTestId('complete').textContent;
 
 describe('the registry', () => {
-    it('has a component for the types that exist', () => {
+    it('has a component for every type', () => {
         expect(answerTypeOf(multipleChoice())).toBeDefined();
         expect(answerTypeOf(fillGap())).toBeDefined();
         expect(answerTypeOf(transformation())).toBeDefined();
         expect(answerTypeOf(dictation())).toBeDefined();
         expect(answerTypeOf(reorder())).toBeDefined();
         expect(answerTypeOf(writing())).toBeDefined();
-        expect(answerTypeOf(speaking())).toBeUndefined();
+        expect(answerTypeOf(matching())).toBeDefined();
+        expect(answerTypeOf(speaking())).toBeDefined();
     });
 
     it('counts words', () => {
