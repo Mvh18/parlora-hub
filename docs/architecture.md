@@ -289,9 +289,17 @@ lesson page and a Home that shows where to continue.
   the page props, so switching is instant. Vocabulary meanings follow the same
   locale and fall back to English.
 - **Opt-in LAN access.** To try the screens on a phone, `HUB_BIND_ADDRESS`
-  changes the host address of the app port only; PostgreSQL, Valkey, Mailpit
-  and Vite stay on `127.0.0.1`, and a compose test enforces it. The setup and
-  its warnings are in [CONTRIBUTING.md](../CONTRIBUTING.md#use-hub-from-your-phone).
+  changes the host address of the app port and of the opt-in HTTPS port;
+  PostgreSQL, Valkey, Mailpit and Vite stay on `127.0.0.1`, and a compose test
+  enforces it. The setup and its warnings are in
+  [CONTRIBUTING.md](../CONTRIBUTING.md#use-hub-from-your-phone).
+- **Opt-in HTTPS.** Browsers expose the microphone only in a secure context, so
+  the Compose profile `https` adds a Caddy proxy with a local mkcert
+  certificate. Forwarded headers are believed only from `HUB_TRUSTED_PROXIES`
+  (nobody by default). The proxy is listed there by its service name:
+  trusting the Docker network would also trust every client of the app port,
+  which arrives through the network's gateway. Requests through the proxy use
+  the built assets, because a phone cannot reach Vite.
 
 ## Level access
 
