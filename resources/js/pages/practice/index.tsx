@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Lock } from 'lucide-react';
 import { ExerciseProgress } from '@/components/exercise-progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ import type {
 /**
  * The Practice section: what to practise next, then every level with
  * lessons, unit by unit, with how many exercises each lesson has answered.
+ * A locked level is a single row without links.
  *
  * Lesson actions open the lesson's exercise player.
  */
@@ -59,9 +60,13 @@ export default function PracticeIndex({
                     <ContinuePractice lesson={continueLesson} />
                 )}
 
-                {levels.map((level) => (
-                    <LevelSection key={level.key} level={level} />
-                ))}
+                {levels.map((level) =>
+                    level.locked ? (
+                        <LockedLevel key={level.key} level={level} />
+                    ) : (
+                        <LevelSection key={level.key} level={level} />
+                    ),
+                )}
             </div>
         </>
     );
@@ -105,6 +110,33 @@ function ContinuePractice({ lesson }: { lesson: PracticeContinueLesson }) {
                     <ArrowRight aria-hidden="true" />
                 </Link>
             </Button>
+        </section>
+    );
+}
+
+function LockedLevel({ level }: { level: PracticeLevel }) {
+    const { t } = useTrans();
+    const headingId = `practice-level-${level.key}`;
+
+    return (
+        <section
+            aria-labelledby={headingId}
+            data-locked
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-card border border-border bg-surface p-5"
+        >
+            <h2
+                id={headingId}
+                className="font-display text-h3 font-bold text-ink-muted"
+            >
+                {t('practice.level.title', {
+                    code: level.code,
+                    title: level.title,
+                })}
+            </h2>
+            <Badge variant="outline" className="gap-1.5">
+                <Lock aria-hidden="true" className="size-3.5" />
+                {t('levels.status.locked')}
+            </Badge>
         </section>
     );
 }

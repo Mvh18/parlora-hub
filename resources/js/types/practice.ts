@@ -30,6 +30,8 @@ export type PracticeLevel = {
     key: string;
     code: string;
     title: string;
+    /** A locked level is one row: no accuracy and no units. */
+    locked: boolean;
     /** The level's practice accuracy; null when it has nothing to grade. */
     accuracy: number | null;
     units: PracticeUnit[];

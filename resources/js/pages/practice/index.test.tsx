@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import PracticeIndex from '@/pages/practice/index';
+import { page } from '@/test/inertia';
 import type { PracticeIndexProps, PracticeLesson } from '@/types';
 
 vi.mock('@inertiajs/react', () => import('@/test/inertia'));
@@ -34,6 +35,7 @@ function props(
                 key: 'a1',
                 code: 'A1',
                 title: 'Beginner',
+                locked: false,
                 accuracy: 64,
                 units: [
                     {
@@ -82,6 +84,13 @@ function props(
 }
 
 describe('Practice index', () => {
+    beforeEach(() => {
+        // The badge line from lang/en/levels.php.
+        Object.assign(page.props.translations, {
+            levels: { status: { locked: 'Locked' } },
+        });
+    });
+
     it('offers to continue the next lesson with its exercise count', () => {
         render(<PracticeIndex {...props()} />);
 
@@ -186,6 +195,40 @@ describe('Practice index', () => {
         );
 
         expect(screen.queryByText(/practice accuracy/)).toBeNull();
+    });
+
+    it('shows a locked level as one Locked row without links', () => {
+        const [open] = props().levels;
+
+        render(
+            <PracticeIndex
+                {...props({
+                    continueLesson: null,
+                    levels: [
+                        open,
+                        {
+                            key: 'a2',
+                            code: 'A2',
+                            title: 'Elementary',
+                            locked: true,
+                            accuracy: null,
+                            units: [],
+                        },
+                    ],
+                })}
+            />,
+        );
+
+        const row = screen.getByRole('region', { name: 'A2 · Elementary' });
+
+        expect(within(row).getByText('Locked')).toBeInTheDocument();
+        expect(within(row).queryByRole('link')).toBeNull();
+        expect(within(row).queryByRole('list')).toBeNull();
+        expect(
+            within(
+                screen.getByRole('region', { name: 'A1 · Beginner' }),
+            ).queryByText('Locked'),
+        ).toBeNull();
     });
 
     it('has no continue card when there is nothing to continue', () => {

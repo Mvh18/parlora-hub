@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Access\LevelAccess;
 use App\Enums\ExerciseType;
 use App\Enums\LevelState;
 use App\Http\Presenters\LearnerExercise;
@@ -34,25 +35,31 @@ class PracticeController extends Controller
     /**
      * What to practise next, then every level with lessons, its units and
      * their lessons with "answered of total", the lesson accuracy and the
-     * action to offer.
+     * action to offer. A level the learner may not study is one locked row:
+     * its units and figures are not sent, and it is never what to continue.
      */
-    public function index(#[CurrentUser] User $user): Response
+    public function index(#[CurrentUser] User $user, LevelAccess $access): Response
     {
         $study = new StudyProgress($user);
         $practice = new PracticeProgress($user);
         $counts = $practice->lessonProgress();
         $accuracies = $practice->lessonAccuracies();
 
-        // Phase 4: a level the learner may not study shows as one locked row.
         $levels = $study->levelSummaries()
             ->reject(fn (LevelSummary $summary) => $summary->state === LevelState::ComingSoon);
 
-        (new EloquentCollection($levels->map(fn (LevelSummary $summary) => $summary->level)->all()))
+        $open = $levels->filter(fn (LevelSummary $summary) => $access->isUnlocked($user, $summary->level));
+
+        (new EloquentCollection($open->map(fn (LevelSummary $summary) => $summary->level)->all()))
             ->load(['units' => fn (HasMany $units) => $units->active()->with([
                 'lessons' => fn (HasMany $lessons) => $lessons->active(),
             ])]);
 
         $continue = $levels->isEmpty() ? null : $study->continueLesson();
+
+        if ($continue !== null && ! $access->isUnlocked($user, $continue->unit->level)) {
+            $continue = null;
+        }
 
         return Inertia::render('practice/index', [
             'continueLesson' => $continue === null ? null : [
@@ -63,13 +70,25 @@ class PracticeController extends Controller
                 'level' => ['code' => $continue->unit->level->code->value],
                 'exercises' => $this->countOf($counts, $continue)->toArray(),
             ],
-            'levels' => $levels->map(function (LevelSummary $summary) use ($counts, $accuracies): array {
+            'levels' => $levels->map(function (LevelSummary $summary) use ($user, $access, $counts, $accuracies): array {
+                if (! $access->isUnlocked($user, $summary->level)) {
+                    return [
+                        'key' => $summary->level->key,
+                        'code' => $summary->level->code->value,
+                        'title' => $summary->level->title,
+                        'locked' => true,
+                        'accuracy' => null,
+                        'units' => [],
+                    ];
+                }
+
                 $units = $summary->level->units->filter(fn (Unit $unit) => $unit->lessons->isNotEmpty());
 
                 return [
                     'key' => $summary->level->key,
                     'code' => $summary->level->code->value,
                     'title' => $summary->level->title,
+                    'locked' => false,
                     'accuracy' => $this->levelAccuracy($units, $accuracies),
                     'units' => $units->map(fn (Unit $unit) => [
                         'key' => $unit->key,
