@@ -16,6 +16,11 @@ use Inertia\Testing\AssertableInertia;
  * have got. Counts and percentages only: no exercise ever reaches the page.
  */
 
+// The first level exists before any account, so every learner starts with it unlocked.
+beforeEach(function () {
+    Level::factory()->code(CefrLevel::A1)->create();
+});
+
 /**
  * @return array<string, mixed>
  */
@@ -82,6 +87,7 @@ test('a new learner continues with the first lesson and starts every lesson', fu
                 ->where('key', 'a1')
                 ->where('code', 'A1')
                 ->has('title')
+                ->where('locked', false)
                 ->where('accuracy', 0)
                 ->has('units', 1)
                 ->has('units.0', fn (AssertableInertia $unit) => $unit
@@ -161,6 +167,7 @@ test('the level accuracy is the practice accuracy of the level', function () {
     $user = User::factory()->create();
     $first = studyLesson('A1', 1, 1);
     $second = studyLesson('A2', 1, 1);
+    unlockLevel($user, $second->unit->level);
     $a1 = practiceIndexExercises($first, 5);
     practiceIndexExercises($second, 1);
 
@@ -213,8 +220,6 @@ test('with every lesson completed there is nothing to continue', function () {
 });
 
 test('the empty course has no levels and nothing to continue', function () {
-    Level::factory()->code(CefrLevel::A1)->create();
-
     $this->actingAs(User::factory()->create())
         ->get(route('practice.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page

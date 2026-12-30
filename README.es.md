@@ -6,15 +6,18 @@ exámenes por nivel que desbloquean el siguiente módulo y un cuaderno de errore
 que muestra dónde fallas más.
 
 > 🚧 **En construcción.** El inicio de sesión, la estructura de la app y la
-> experiencia de estudio de A1 ya corren en local: lee lecciones, márcalas como
-> completadas y continúa desde Inicio. Los exámenes y el resto de la práctica
-> llegan en las siguientes fases. [Read in English](README.md).
+> experiencia de estudio de A1 ya corren en local: lee lecciones, responde sus
+> ejercicios, márcalas como completadas y continúa desde Inicio. Los exámenes y
+> el repaso espaciado llegan en las siguientes fases. [Read in English](README.md).
 
 ## Qué puedes hacer hoy
 
 - **Estudiar las lecciones de A1** — teoría en inglés con traducción opcional
   al español, vocabulario y textos de lectura, y un botón de escucha si tu
   navegador tiene una voz en inglés.
+- **Practicar cada lección** — seis tipos de ejercicio con corrección
+  inmediata, además de escritura y expresión oral grabada, que puntúas tú
+  comparándolas con una respuesta modelo.
 - **Guardar tu avance** — marca las lecciones como completadas; Inicio y la
   lista de lecciones muestran tu progreso por nivel y dónde continuar.
 - **Probarlo en tu teléfono** — activa el acceso por la red local en una red
