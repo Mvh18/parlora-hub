@@ -30,10 +30,15 @@ final class StudyProgress
      * is not completed or, failing that, the first lesson not completed in
      * course order. Null when every lesson is completed (or there are none).
      * The lesson comes with its unit and level loaded.
+     *
+     * @param  list<int>|null  $levelIds  Only lessons of these levels, such as the unlocked ones; null for the whole course.
      */
-    public function continueLesson(): ?Lesson
+    public function continueLesson(?array $levelIds = null): ?Lesson
     {
-        $lesson = $this->courseOrder()
+        $candidates = fn (): Builder => $this->courseOrder()
+            ->when($levelIds !== null, fn (Builder $query) => $query->whereIn('levels.id', $levelIds));
+
+        $lesson = $candidates()
             ->join('lesson_progress', 'lesson_progress.lesson_id', '=', 'lessons.id')
             ->where('lesson_progress.user_id', $this->user->id)
             ->where('lesson_progress.status', LessonStatus::InProgress->value)
@@ -43,7 +48,7 @@ final class StudyProgress
             ->orderBy('lessons.position')
             ->first();
 
-        $lesson ??= $this->courseOrder()
+        $lesson ??= $candidates()
             ->leftJoin('lesson_progress', function (JoinClause $join): void {
                 $join->on('lesson_progress.lesson_id', '=', 'lessons.id')
                     ->where('lesson_progress.user_id', $this->user->id);

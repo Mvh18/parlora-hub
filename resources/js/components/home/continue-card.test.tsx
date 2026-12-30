@@ -77,6 +77,17 @@ describe('ContinueCard', () => {
         expect(screen.queryByRole('progressbar')).toBeNull();
     });
 
+    it('says the rest is locked when only locked levels are left', () => {
+        render(<ContinueCard lesson={null} moreLocked />);
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'You have completed every lesson open to you',
+            }),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('link')).toHaveAttribute('href', '/lessons');
+    });
+
     it('says everything is done and links to the lessons', () => {
         render(<ContinueCard lesson={null} />);
 

@@ -17,6 +17,12 @@ export default function Home({
     // Read the clock once: the greeting stays put while the page is open.
     const [greeting] = useState(() => greetingKey(new Date()));
     const hasLessons = levels.length > 0;
+    const moreLocked = levels.some(
+        ({ access, state }) =>
+            access.status === 'locked' &&
+            state !== 'coming_soon' &&
+            state !== 'completed',
+    );
 
     return (
         <>
@@ -43,7 +49,10 @@ export default function Home({
 
                 {hasLessons ? (
                     <>
-                        <ContinueCard lesson={continueLesson} />
+                        <ContinueCard
+                            lesson={continueLesson}
+                            moreLocked={moreLocked}
+                        />
                         <LevelPath levels={levels} notice={examNotice} />
                     </>
                 ) : (

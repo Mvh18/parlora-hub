@@ -263,7 +263,8 @@ lesson page and a Home that shows where to continue.
   but every query joins active lessons.
 - **`StudyProgress`.** `App\Study\StudyProgress` is the only place that
   decides what "continue" means (the lesson opened most recently and not
-  completed, else the first not completed in course order) and how level
+  completed, else the first not completed in course order; Home asks only
+  for unlocked levels) and how level
   summaries are counted (lessons, completed, `floor` percentage, and a state of
   `coming_soon`, `not_started`, `in_progress` or `completed`). Home, Lessons and
   the lesson page share it, so the rules are tested once. `completed` means

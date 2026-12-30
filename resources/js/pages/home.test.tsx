@@ -153,6 +153,36 @@ describe('Home', () => {
         ).toBeInTheDocument();
     });
 
+    it.each([
+        ['not_started', 'You have completed every lesson open to you'],
+        ['coming_soon', 'You have completed every lesson'],
+    ] as const)(
+        'tells a locked level with lessons from one without (%s)',
+        (state, title) => {
+            // The badge line from lang/en/levels.php.
+            Object.assign(page.props.translations, {
+                levels: { status: { locked: 'Locked' } },
+            });
+            const [a1, a2] = studying.levels;
+
+            render(
+                <Home
+                    {...studying}
+                    continueLesson={null}
+                    currentUnit={null}
+                    levels={[
+                        { ...a1, percentage: 100, state: 'completed' },
+                        { ...a2, state },
+                    ]}
+                />,
+            );
+
+            expect(
+                screen.getByRole('heading', { name: title }),
+            ).toBeInTheDocument();
+        },
+    );
+
     it('shows no figures from later phases', () => {
         const { container } = render(<Home {...studying} />);
 

@@ -49,8 +49,8 @@ class HomeController extends Controller
         $progress = new StudyProgress($user);
         $summaries = $progress->levelSummaries();
         $hasLessons = $summaries->contains(fn (LevelSummary $summary) => $summary->state !== LevelState::ComingSoon);
-        $continue = $hasLessons ? $progress->continueLesson() : null;
         $unlocked = $access->unlockedLevelIds($user);
+        $continue = $hasLessons ? $progress->continueLesson($unlocked) : null;
         $passed = $hasLessons ? $results->bestPassingScores($user) : [];
 
         return Inertia::render('home', [
