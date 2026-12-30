@@ -270,8 +270,8 @@ lesson page and a Home that shows where to continue.
   every lesson is done, not that an exam was passed.
 - **Study rules.** Levels without lessons show as "Coming soon", whatever
   their access. A level the learner has not unlocked shows as "Locked": Home
-  dims it without a percentage, and `/lessons` lists its lesson titles
-  without links or status. A passed level reads "Passed with N%".
+  dims it without a percentage, `/lessons` lists its lesson titles without
+  links or status, and `/practice` shows it as one row. A passed level reads "Passed with N%".
 - **Markdown safety.** Theory and passages are Markdown, rendered in the
   browser by `react-markdown` with `remark-gfm`. Raw HTML is dropped (`skipHtml`,
   no `rehype-raw`) and links keep only `http`, `https` and `mailto` URLs, so
@@ -425,6 +425,54 @@ before the learner answers.
   `explanation`, no transcript. Every page or endpoint that lists exercises
   must use it and assert `expect($response)->toRevealNoSolutionOf(...)` in
   its tests (`tests/Support/SolutionLeaks.php`).
+
+## Practice
+
+The learner answers a lesson's exercises in the browser, one at a time. The
+pages only shape and show data: every answer goes through
+[Exercise grading](#exercise-grading).
+
+- **Routes.** All sit behind `auth` + `verified`; the two that serve a lesson's
+  exercises follow [Level access](#level-access).
+
+  | Route                                              | Purpose                                      |
+  | -------------------------------------------------- | -------------------------------------------- |
+  | `GET /practice`                                    | What to practise next, and every lesson      |
+  | `GET /lessons/{key}/practice`                      | The exercise player of one lesson            |
+  | `GET /exercise-attempts/{attempt}/self-assessment` | Resume a writing or speaking self-assessment |
+
+- **Index props.** Lesson identity, counts, percentages and the action to offer
+  (`start`, `continue`, `again`, or none without exercises), never an
+  exercise. A level the learner has not unlocked is one "Locked" row: its
+  units are not sent, and its lessons are never offered as the one to
+  continue.
+- **Player props.** An explicit list. Exercises travel only as
+  `LearnerExercise` shapes, and `results` holds the status and score of each
+  last attempt, never the past answer. Transcripts, solutions and explanations
+  stay out; they arrive in the grading response. Any new practice prop must
+  keep the `toRevealNoSolutionOf` test green (see the leak guard above).
+- **Attempts from the browser.** `use-exercise-attempt.ts` is the only module
+  that calls the attempt endpoints. It turns failures into typed errors (403
+  locked, 404, 409, 422, 429 with the wait from `Retry-After`, network), keeps
+  the learner's answer and never retries by itself.
+- **Resuming.** An attempt left as `awaiting_self_assessment` shows as "Score
+  pending" and carries its id in `results`. The resume endpoint returns the
+  same rubric, model answer and explanation as step one and changes nothing.
+  Someone else's attempt is a 404, and one already scored is a 409.
+- **"Completed" is not accuracy.** An exercise counts as completed once it has
+  an answer, right or wrong, self-assessed ones included. Accuracy looks only
+  at auto-graded exercises and at the last attempt. Neither marks the lesson
+  as complete: the learner does.
+- **Recorder.** `use-recorder.ts` is the only module that touches
+  `MediaRecorder` and the microphone. It records the first type the browser
+  supports, in this order: WebM/Opus, WebM, MP4/AAC, MP4, Ogg/Opus; otherwise
+  the browser chooses, and the server detects the real type. The microphone is
+  asked for only when the learner starts, and it is released on stop, at
+  `max_seconds`, on cancel and on leaving the page. A recording above
+  `HUB_LEARNER_AUDIO_MAX_KB` is not sent. A refused microphone, one that fails
+  and a browser that cannot record each have a message, and the exercise can be
+  skipped. Recording needs a secure context, so a phone needs the opt-in HTTPS
+  proxy.
 
 ## Parlora Tutor boundary
 
