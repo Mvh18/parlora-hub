@@ -21,7 +21,7 @@ auditConfig:
     # entry once a patched picomatch is released and the lockfile picks it up.
     - GHSA-fc5q-39xc-vjpf
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
-  vite-plus: 1.8.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vite-plus: 1.12.0
 overrides:
   vite@*: 'catalog:'
