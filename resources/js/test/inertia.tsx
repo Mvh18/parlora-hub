@@ -66,6 +66,10 @@ export const page = {
                         body: 'Nothing is left to continue. Revisit any lesson whenever you like.',
                         link: 'Browse lessons',
                     },
+                    locked: {
+                        title: 'You have completed every lesson open to you',
+                        body: 'The next lessons are in a locked level. Revisit any lesson whenever you like.',
+                    },
                 },
                 levels: {
                     title: 'Level path',

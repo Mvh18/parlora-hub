@@ -3,6 +3,7 @@
 use App\Enums\CefrLevel;
 use App\Models\Exercise;
 use App\Models\ExerciseAttempt;
+use App\Models\Lesson;
 use App\Models\Level;
 use App\Models\User;
 use App\Study\StudyProgress;
@@ -157,10 +158,10 @@ test('a learner who completed a lesson sees the level percentage', function () {
 });
 
 test('when every lesson is completed there is nothing to continue', function () {
+    $lessons = [studyLesson('A1', 1, 1), studyLesson('A1', 1, 2)];
     $user = User::factory()->create();
     $progress = new StudyProgress($user);
-    $progress->complete(studyLesson('A1', 1, 1));
-    $progress->complete(studyLesson('A1', 1, 2));
+    array_walk($lessons, fn (Lesson $lesson) => $progress->complete($lesson));
 
     $this->actingAs($user)
         ->get(route('home'))
@@ -188,8 +189,8 @@ test('home never sends solutions or transcripts', function () {
  */
 
 test('the continue lesson carries its exercise count', function () {
-    $user = User::factory()->create();
     $lesson = studyLesson();
+    $user = User::factory()->create();
     $graded = Exercise::factory()->for($lesson)->count(3)->create();
     Exercise::factory()->for($lesson)->count(7)->create();
     $speaking = Exercise::factory()->for($lesson)->speaking()->create();

@@ -7,13 +7,22 @@ import type { ContinueLesson } from '@/types';
 
 /**
  * "Continue where you left off": the lesson to study next, or a note that
- * every lesson is done. Start for a lesson never opened, Continue otherwise.
+ * every lesson is done, or every one open to them while `moreLocked` levels
+ * still have lessons. Start for a lesson never opened, Continue otherwise.
  * The count of answered exercises shows once the lesson has any.
  */
-export function ContinueCard({ lesson }: { lesson: ContinueLesson | null }) {
+export function ContinueCard({
+    lesson,
+    moreLocked = false,
+}: {
+    lesson: ContinueLesson | null;
+    moreLocked?: boolean;
+}) {
     const { t } = useTrans();
 
     if (lesson === null) {
+        const reason = moreLocked ? 'locked' : 'done';
+
         return (
             <section
                 aria-labelledby="home-continue-title"
@@ -23,10 +32,10 @@ export function ContinueCard({ lesson }: { lesson: ContinueLesson | null }) {
                     id="home-continue-title"
                     className="font-display text-h2 font-bold text-ink"
                 >
-                    {t('home.continue.done.title')}
+                    {t(`home.continue.${reason}.title`)}
                 </h2>
                 <p className="text-body text-ink-secondary">
-                    {t('home.continue.done.body')}
+                    {t(`home.continue.${reason}.body`)}
                 </p>
                 <Button
                     asChild

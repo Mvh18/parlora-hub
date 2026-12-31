@@ -122,6 +122,27 @@ test('the existing level keys keep their names and meaning', function () {
             ->has('currentUnit'));
 });
 
+test('home never offers to continue a lesson of a locked level', function () {
+    homeA1Lessons($this->learner, 1, 1);
+    $a2 = studyLesson('A2');
+
+    $props = homeAccessProps($this->learner);
+
+    expect($props['continueLesson'])->toBeNull()
+        ->and($props['currentUnit'])->toBeNull();
+
+    unlockLevel($this->learner, $a2->unit->level);
+
+    expect(homeAccessProps($this->learner)['continueLesson']['key'])->toBe($a2->key);
+});
+
+test('a lesson left open in a locked level gives way to the next unlocked one', function () {
+    [$next] = homeA1Lessons($this->learner, 1, 0);
+    LessonProgress::factory()->for($this->learner)->for(studyLesson('A2'))->create();
+
+    expect(homeAccessProps($this->learner)['continueLesson']['key'])->toBe($next->key);
+});
+
 test('lessons pending give the remaining count', function () {
     homeA1Lessons($this->learner, 32, 29);
     Exam::factory()->forLevel($this->a1)->create();
