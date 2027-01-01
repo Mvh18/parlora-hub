@@ -5,7 +5,7 @@
 #   docker buildx build --platform linux/amd64,linux/arm64 --target base .
 # Base images are pinned to digests; Dependabot proposes updates.
 
-FROM php:8.5-cli-trixie@sha256:50956f094e90a716d43bea28087d447555ad80510e386ab8c9c10d8c70d781a9 AS base
+FROM php:8.6-cli-trixie@sha256:a0db6ef9e38b73a8f87ea30c1797bbb7425f4213488c98d43a25d989916b0a50 AS base
 
 COPY --from=mlocati/php-extension-installer:2@sha256:4fd45396c16685266d32bf147a24ecd5e81029d3820295895bf4a90131190ac9 \
     /usr/bin/install-php-extensions /usr/local/bin/
